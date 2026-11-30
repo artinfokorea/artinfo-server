@@ -35,7 +35,7 @@ export interface LandingStatsReport {
     visitors: number;
     items: { key: string; label: string; visitors: number; avgSeconds: number; stoppedHere: number }[];
   } | null;
-  clicks: { name: string; section: string | null; label: string; visitors: number; completed: number }[];
+  clicks: { name: string; section: string | null; label: string; visitors: number; started: number; completed: number }[];
   breakdowns: { dimension: string; value: string; visitors: number; bounced: number; clicked: number; started: number; completed: number }[];
   daily: { date: string; visitors: number; started: number; completed: number }[];
 }
@@ -210,9 +210,10 @@ export class OnchurchLandingStatsRepository implements OnModuleInit {
         GROUP BY e.key ORDER BY visitors DESC LIMIT 20`),
       sections: await this.sections(params, query),
       clicks: await query(`SELECT e.name, e.section, e.label, COUNT(DISTINCT f.id)::int AS visitors,
+          (COUNT(DISTINCT f.id) FILTER (WHERE f.started))::int AS started,
           (COUNT(DISTINCT f.id) FILTER (WHERE f.completed))::int AS completed
         FROM f JOIN onchurch_landing_events e ON e.visit_id = f.id AND e.name LIKE 'click\\_%'
-        GROUP BY e.name, e.section, e.label ORDER BY visitors DESC LIMIT 30`),
+        GROUP BY e.name, e.section, e.label ORDER BY (e.name = 'click_signup') DESC, visitors DESC LIMIT 30`),
       breakdowns: await query(`SELECT d.dimension, d.value, COUNT(*)::int AS visitors,
           (COUNT(*) FILTER (WHERE f.outcome = 'bounced'))::int AS bounced,
           (COUNT(*) FILTER (WHERE f.clicked))::int AS clicked,
