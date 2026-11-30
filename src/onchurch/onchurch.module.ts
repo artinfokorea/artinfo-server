@@ -24,6 +24,7 @@ import { OnchurchPushModule } from '@/onchurch/push/onchurch-push.module';
 import { OnchurchImportModule } from '@/onchurch/importer/onchurch-import.module';
 import { OnchurchSalesLeadModule } from '@/onchurch/sales/onchurch-sales-lead.module';
 import { OnchurchWorshipPptModule } from '@/onchurch/worship-ppt/onchurch-worship-ppt.module';
+import { OnchurchLandingStatsModule } from '@/onchurch/landing-stats/onchurch-landing-stats.module';
 
 @Module({
   imports: [
@@ -52,6 +53,7 @@ import { OnchurchWorshipPptModule } from '@/onchurch/worship-ppt/onchurch-worshi
     OnchurchImportModule,
     OnchurchSalesLeadModule,
     OnchurchWorshipPptModule,
+    OnchurchLandingStatsModule,
   ],
 })
 export class OnchurchModule {}
