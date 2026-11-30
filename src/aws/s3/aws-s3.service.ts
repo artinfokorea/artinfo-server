@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { S3Client, PutObjectCommand, PutObjectCommandOutput, ObjectCannedACL, DeleteObjectsCommand } from '@aws-sdk/client-s3';
+import { S3Client, GetObjectCommand, PutObjectCommand, PutObjectCommandOutput, ObjectCannedACL, DeleteObjectsCommand } from '@aws-sdk/client-s3';
 import * as path from 'path';
 import { UploadImageIsNotValid } from '@/system/exception/system.exception';
 
@@ -22,6 +22,12 @@ export class AwsS3Service {
       },
       region: process.env['AWS_REGION'],
     });
+  }
+
+  async readObject(key: string): Promise<Uint8Array> {
+    const result = await this.s3Client.send(new GetObjectCommand({ Bucket: this.BUCKET, Key: key }));
+    if (!result.Body) throw new Error('S3 object has no body');
+    return result.Body.transformToByteArray();
   }
 
   async uploadStream(

@@ -1,3 +1,5 @@
+import { AwsS3Service } from '@/aws/s3/aws-s3.service';
+import { OnchurchHymnController } from './onchurch-hymn.controller';
 import { Module } from '@nestjs/common';
 import { OnchurchChurchModule } from '@/onchurch/church/onchurch-church.module';
 import { OnchurchUserModule } from '@/onchurch/user/onchurch-user.module';
@@ -11,7 +13,7 @@ import { WorshipOrderGptService } from '@/onchurch/worship-ppt/worship-order-gpt
 
 @Module({
   imports: [OnchurchChurchModule, OnchurchUserModule],
-  controllers: [OnchurchWorshipPptController, OnchurchBibleController],
-  providers: [OnchurchExtractWorshipOrderUseCase, OnchurchAiUsageRepository, WorshipOrderGptService, OnchurchBibleUseCase, OnchurchBibleRepository],
+  controllers: [OnchurchHymnController, OnchurchWorshipPptController, OnchurchBibleController],
+  providers: [AwsS3Service, OnchurchExtractWorshipOrderUseCase, OnchurchAiUsageRepository, WorshipOrderGptService, OnchurchBibleUseCase, OnchurchBibleRepository],
 })
 export class OnchurchWorshipPptModule {}
