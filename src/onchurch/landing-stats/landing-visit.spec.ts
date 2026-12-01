@@ -80,6 +80,13 @@ describe('normalizeTrack — 공개 API 로 들어온 값 거르기', () => {
     });
   });
 
+  it('합친 랜딩 버전으로 들어온 기록은 남긴 버전으로 바꾼다', () => {
+    const version = (v: string) => normalizeTrack({ visitId: ID, landing: { version: v, headline: '제목' } })?.landing?.version;
+    expect(version('ff4590')).toBe('o0m72c');
+    expect(version('o0m72c')).toBe('o0m72c');
+    expect(version('constructor')).toBe('constructor');
+  });
+
   it('가입 화면에 들어온 경로와 머문 시간을 받는다', () => {
     const track = normalizeTrack({
       visitId: ID,

@@ -18,6 +18,12 @@ export const LANDING_EVENT_NAMES = [
 ] as const;
 export type LandingEventName = (typeof LANDING_EVENT_NAMES)[number];
 
+/**
+ * 같은 랜딩으로 보기로 한 버전 — [합칠 버전, 남길 버전]. 기동 시 쌓인 기록을 옮기고, 이후 들어오는 기록도 남길 버전으로 저장한다.
+ * ff4590 → o0m72c: 교회 사례 아래에 가입 버튼 하나만 추가했다 (2026-12-01)
+ */
+export const MERGED_LANDING_VERSIONS: ReadonlyMap<string, string> = new Map([['ff4590', 'o0m72c']]);
+
 export const MAX_EVENTS_PER_REQUEST = 30;
 export const MAX_EVENTS_PER_VISIT = 150;
 export const MAX_REQUESTS_PER_IP_HOUR = 3000;
@@ -85,7 +91,8 @@ export function normalizeTrack(raw: unknown): LandingTrack | null {
 
   const source = obj(body.source);
   const landing = obj(body.landing);
-  const version = typeof landing.version === 'string' && /^[a-z0-9]{1,16}$/.test(landing.version) ? landing.version : null;
+  const sentVersion = typeof landing.version === 'string' && /^[a-z0-9]{1,16}$/.test(landing.version) ? landing.version : null;
+  const version = sentVersion && (MERGED_LANDING_VERSIONS.get(sentVersion) ?? sentVersion);
 
   const sections = (Array.isArray(landing.sections) ? landing.sections.slice(0, MAX_SECTIONS) : []).flatMap(item => {
     const key = text(obj(item).key, 120);

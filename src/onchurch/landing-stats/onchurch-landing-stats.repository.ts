@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { LandingSection, LandingTrack, MAX_EVENTS_PER_VISIT, RETENTION_DAYS } from '@/onchurch/landing-stats/landing-visit';
+import { LandingSection, LandingTrack, MAX_EVENTS_PER_VISIT, MERGED_LANDING_VERSIONS, RETENTION_DAYS } from '@/onchurch/landing-stats/landing-visit';
 
 export interface LandingStatsFilter {
   from: string;
@@ -136,6 +136,22 @@ export class OnchurchLandingStatsRepository implements OnModuleInit {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       PRIMARY KEY (visit_id, name, key)
     )`);
+    for (const [from, to] of MERGED_LANDING_VERSIONS) await this.mergeVersion(from, to);
+  }
+
+  /** 한 문장이라 중간에 실패하면 전부 되돌아가고, 이미 합쳤으면 아무것도 바꾸지 않는다 */
+  private async mergeVersion(from: string, to: string): Promise<void> {
+    await this.dataSource.query(
+      `WITH kept AS (
+         INSERT INTO onchurch_landing_versions AS ver (version, headline, sections, first_seen_at)
+         SELECT $2::varchar, headline, sections, first_seen_at FROM onchurch_landing_versions WHERE version = $1::varchar
+         ON CONFLICT (version) DO UPDATE SET first_seen_at = LEAST(ver.first_seen_at, EXCLUDED.first_seen_at)
+       ), moved AS (
+         UPDATE onchurch_landing_visits SET landing_version = $2::varchar WHERE landing_version = $1::varchar
+       )
+       DELETE FROM onchurch_landing_versions WHERE version = $1::varchar`,
+      [from, to],
+    );
   }
 
   async save(track: LandingTrack, channel: string, environment: string): Promise<void> {
