@@ -80,6 +80,16 @@ describe('normalizeTrack — 공개 API 로 들어온 값 거르기', () => {
     });
   });
 
+  it('가입 화면에 들어온 경로와 머문 시간을 받는다', () => {
+    const track = normalizeTrack({
+      visitId: ID,
+      events: [{ name: 'signup_visit', key: 'click:hero:무료로 시작하기', label: '무료로 시작하기', section: '첫 화면', seconds: 4 }],
+    });
+    expect(track?.events).toEqual([
+      { name: 'signup_visit', key: 'click:hero:무료로 시작하기', label: '무료로 시작하기', section: '첫 화면', pos: 0, seconds: 4 },
+    ]);
+  });
+
   it('너무 긴 글자·너무 많은 이벤트·이상한 숫자는 잘라 낸다', () => {
     const track = normalizeTrack({
       visitId: ID,

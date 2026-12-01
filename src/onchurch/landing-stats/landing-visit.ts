@@ -10,6 +10,7 @@ export const LANDING_EVENT_NAMES = [
   'click_contact',
   'click_site',
   'click_other',
+  'signup_visit',
   'signup_step',
   'signup_field',
   'signup_error',

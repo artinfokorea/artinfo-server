@@ -30,6 +30,13 @@ export interface LandingStatsReport {
   steps: { key: string; label: string; visitors: number; stoppedHere: number }[];
   fields: { key: string; label: string; visitors: number; stoppedHere: number }[];
   errors: { label: string; visitors: number; completed: number }[];
+  /** 가입 화면에 처음 들어온 경로·머문 시간 — signup_visit 을 보낸 방문만 (2026-12-02 이후). touched = 입력칸을 누르거나 입력함 */
+  signup: {
+    measured: number;
+    entries: { key: string; label: string; section: string | null; visitors: number; touched: number; completed: number; medianSeconds: number }[];
+    /** 가입하지 않은 방문이 가입 화면에 머문 시간 */
+    leftTimes: { bucket: string; visitors: number; touched: number }[];
+  };
   sections: {
     version: string;
     visitors: number;
@@ -208,6 +215,7 @@ export class OnchurchLandingStatsRepository implements OnModuleInit {
           (COUNT(*) FILTER (WHERE f.completed))::int AS completed
         FROM f JOIN onchurch_landing_events e ON e.visit_id = f.id AND e.name = 'signup_error'
         GROUP BY e.key ORDER BY visitors DESC LIMIT 20`),
+      signup: await this.signup(query),
       sections: await this.sections(params, query),
       clicks: await query(`SELECT e.name, e.section, e.label, COUNT(DISTINCT f.id)::int AS visitors,
           (COUNT(DISTINCT f.id) FILTER (WHERE f.started))::int AS started,
@@ -236,6 +244,29 @@ export class OnchurchLandingStatsRepository implements OnModuleInit {
           (COUNT(*) FILTER (WHERE completed))::int AS completed
         FROM f GROUP BY 1 ORDER BY 1`),
     };
+  }
+
+  private async signup(query: <T>(sql: string) => Promise<T[]>): Promise<LandingStatsReport['signup']> {
+    // 탭을 여러 개 열면 경로가 둘 이상 남을 수 있어, 방문마다 처음 들어온 경로 하나만 쓴다
+    const cte = `, s AS (
+        SELECT DISTINCT ON (f.id) e.key, e.label, e.section, e.created_at, f.completed,
+               MAX(e.seconds) OVER (PARTITION BY f.id) AS seconds,
+               EXISTS (SELECT 1 FROM onchurch_landing_events x WHERE x.visit_id = f.id AND x.name = 'signup_field') AS touched
+          FROM f JOIN onchurch_landing_events e ON e.visit_id = f.id AND e.name = 'signup_visit'
+         ORDER BY f.id, e.created_at, e.key
+      )`;
+    const entries = await query<LandingStatsReport['signup']['entries'][number]>(`${cte}
+      SELECT key, (array_agg(label ORDER BY created_at DESC))[1] AS label, (array_agg(section ORDER BY created_at DESC))[1] AS section,
+             COUNT(*)::int AS visitors,
+             (COUNT(*) FILTER (WHERE touched))::int AS touched,
+             (COUNT(*) FILTER (WHERE completed))::int AS completed,
+             percentile_cont(0.5) WITHIN GROUP (ORDER BY seconds)::float AS "medianSeconds"
+        FROM s GROUP BY key ORDER BY visitors DESC, key`);
+    const leftTimes = await query<LandingStatsReport['signup']['leftTimes'][number]>(`${cte}
+      SELECT CASE WHEN seconds < 3 THEN 'under3' WHEN seconds < 10 THEN 'under10' WHEN seconds < 30 THEN 'under30' ELSE 'over30' END AS bucket,
+             COUNT(*)::int AS visitors, (COUNT(*) FILTER (WHERE touched))::int AS touched
+        FROM s WHERE NOT completed GROUP BY 1`);
+    return { measured: entries.reduce((sum, entry) => sum + entry.visitors, 0), entries, leftTimes };
   }
 
   /** 단계·입력칸별 도달한 방문 수와, 가입을 마치지 않은 방문이 가장 멀리 간 곳(stoppedHere) */
