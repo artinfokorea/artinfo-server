@@ -49,7 +49,12 @@ describe('예배 PPT 기본 자료', () => {
     const { controller } = setup();
     const result = await controller.materials(admin);
     expect(result.readings).toHaveLength(137);
-    expect(result.readings).toContainEqual({ number: 99, pages: 7 });
+    expect(result.readings).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ number: 99, pages: 7, paragraphs: expect.arrayContaining([expect.stringContaining('온 땅은 여호와를 두려워하며')]) }),
+      ]),
+    );
+    expect(result.readings.every(reading => reading.paragraphs.length > 0)).toBe(true);
     expect(result.hymnPages).toHaveLength(645);
     expect(result.creed.at(-1)).toBe('아멘');
   });

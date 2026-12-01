@@ -10,6 +10,7 @@ import { OnchurchChurchManagerResolver } from '@/onchurch/church/application/ser
 import { IOnchurchUserRepository, ONCHURCH_USER_REPOSITORY } from '@/onchurch/user/domain/repository/onchurch-user.repository.interface';
 import { USER_TYPE } from '@/user/entity/user.entity';
 
+import { RESPONSIVE_READING_TEXT } from './responsive-reading-text';
 import { CREED, DRIVE_READING_SLIDES, HYMN_PAGES, READING_CATALOG, SUPPLEMENTAL_READING_PAGES } from './worship-material-catalog';
 
 class SlideImageResponse {
@@ -19,6 +20,7 @@ class SlideImageResponse {
 class ReadingCatalogEntry {
   @ApiProperty() number: number;
   @ApiProperty() pages: number;
+  @ApiProperty({ type: [String] }) paragraphs: string[];
 }
 
 class WorshipMaterialCatalogResponse {
@@ -66,7 +68,11 @@ export class OnchurchHymnController {
   })
   async materials(@AuthSignature() signature: UserSignature): Promise<WorshipMaterialCatalogResponse> {
     await this.requireTestChurchAdmin(signature.id);
-    return { readings: READING_CATALOG, hymnPages: HYMN_PAGES, creed: CREED };
+    return {
+      readings: READING_CATALOG.map(entry => ({ ...entry, paragraphs: RESPONSIVE_READING_TEXT[entry.number] })),
+      hymnPages: HYMN_PAGES,
+      creed: CREED,
+    };
   }
 
   @Header('Cache-Control', 'private, no-store')
