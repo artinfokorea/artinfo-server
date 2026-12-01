@@ -1,7 +1,13 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 
-/** 교회별 AI 기능 사용 기록(하루 사용 횟수 제한용). */
+const MONTH_USAGE_QUERY = `
+  SELECT count(*)::int AS n FROM onchurch_ai_usages
+  WHERE church_id = $1 AND kind = $2
+    AND created_at >= (date_trunc('month', statement_timestamp() AT TIME ZONE 'Asia/Seoul') AT TIME ZONE 'Asia/Seoul')
+    AND created_at < ((date_trunc('month', statement_timestamp() AT TIME ZONE 'Asia/Seoul') + interval '1 month') AT TIME ZONE 'Asia/Seoul')`;
+
+/** 교회별 기능 사용 기록. */
 @Injectable()
 export class OnchurchAiUsageRepository implements OnModuleInit {
   private readonly logger = new Logger(OnchurchAiUsageRepository.name);
@@ -33,6 +39,26 @@ export class OnchurchAiUsageRepository implements OnModuleInit {
       [churchId, kind],
     );
     return Number(rows[0]?.n ?? 0);
+  }
+
+  async countThisMonth(churchId: number, kind: string): Promise<number> {
+    const rows: { n: number }[] = await this.dataSource.query(MONTH_USAGE_QUERY, [churchId, kind]);
+    return rows[0]?.n ?? 0;
+  }
+
+  /** 같은 교회의 동시 요청은 사용량을 차례로 차감한다. 한도에 도달하면 null. */
+  async reserveThisMonth(churchId: number, userId: number, kind: string, limit: number): Promise<number | null> {
+    return this.dataSource.transaction('READ COMMITTED', async manager => {
+      await manager.query("SELECT pg_advisory_xact_lock(hashtext('onchurch_ai_usages:' || $1), $2)", [kind, churchId]);
+      const rows: { remaining: number }[] = await manager.query(
+        `WITH usage AS (${MONTH_USAGE_QUERY})
+         INSERT INTO onchurch_ai_usages (church_id, user_id, kind, created_at)
+         SELECT $1, $3, $2, statement_timestamp() FROM usage WHERE n < $4
+         RETURNING ($4::int - (SELECT n FROM usage) - 1) AS remaining`,
+        [churchId, kind, userId, limit],
+      );
+      return rows[0]?.remaining ?? null;
+    });
   }
 
   async record(churchId: number, userId: number, kind: string): Promise<void> {

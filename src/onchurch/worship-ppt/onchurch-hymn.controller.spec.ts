@@ -3,11 +3,10 @@ import { OnchurchHymnController } from './onchurch-hymn.controller';
 
 const admin = { id: 2, name: '관리자', email: 'test@example.com' };
 
-function setup(church: { ownerId: number } | null = { ownerId: 7 }, isTest = true) {
+function setup(church: { ownerId: number } | null = { ownerId: 7 }) {
   const s3 = { readObject: jest.fn().mockResolvedValue(Buffer.from([1, 2, 3])) };
   const managers = { resolveManagedChurch: jest.fn().mockResolvedValue(church) };
-  const users = { findOneOrThrowById: jest.fn().mockResolvedValue({ isTest }) };
-  return { s3, controller: new OnchurchHymnController(s3 as any, managers as any, users as any) };
+  return { s3, controller: new OnchurchHymnController(s3 as any, managers as any) };
 }
 
 describe('새찬송가 악보 조회', () => {
@@ -23,11 +22,10 @@ describe('새찬송가 악보 조회', () => {
     expect(s3.readObject).toHaveBeenCalledWith('prod/onchurch/hymnal/decrecendo-wide/645/001.png');
   });
 
-  it('관리 권한이 없거나 시험 대상이 아니면 저장소를 읽지 않는다', async () => {
-    for (const { controller, s3 } of [setup(null), setup({ ownerId: 7 }, false)]) {
-      await expect(controller.slide(admin, 21, 1)).rejects.toThrow(ForbiddenException);
-      expect(s3.readObject).not.toHaveBeenCalled();
-    }
+  it('관리 권한이 없으면 저장소를 읽지 않는다', async () => {
+    const { controller, s3 } = setup(null);
+    await expect(controller.slide(admin, 21, 1)).rejects.toThrow(ForbiddenException);
+    expect(s3.readObject).not.toHaveBeenCalled();
   });
 
   it('지원 범위 밖 번호와 쪽수를 거부한다', async () => {
@@ -82,7 +80,7 @@ describe('예배 PPT 기본 자료', () => {
   });
 
   it('권한이 없거나 번호 및 쪽수가 잘못되면 자료를 제공하지 않는다', async () => {
-    const { controller: unauthorized } = setup({ ownerId: 7 }, false);
+    const { controller: unauthorized } = setup(null);
     await expect(unauthorized.materials(admin)).rejects.toThrow(ForbiddenException);
     await expect(unauthorized.readingSlide(admin, 99, 1)).rejects.toThrow(ForbiddenException);
     const { controller } = setup();

@@ -21,12 +21,17 @@ export class OnchurchWorshipOrderResponse {
   @ApiProperty({ type: String, nullable: true }) churchName: string | null;
   @ApiProperty({ type: String, nullable: true, description: 'YYYY-MM-DD' }) serviceDate: string | null;
   @ApiProperty({ type: [OnchurchWorshipOrderServiceDto] }) services: OnchurchWorshipOrderServiceDto[];
-  @ApiProperty({ description: '오늘 남은 사용 횟수' }) remaining: number;
+  @ApiProperty({ type: Number, nullable: true, description: '이번 달 남은 횟수. 무제한이면 null' }) remaining: number | null;
 
-  constructor(r: WorshipOrderExtraction & { remaining: number }) {
+  constructor(r: WorshipOrderExtraction & { remaining: number | null }) {
     this.churchName = r.churchName;
     this.serviceDate = r.serviceDate;
     this.services = r.services;
     this.remaining = r.remaining;
   }
+}
+
+export class OnchurchWorshipPptUsageResponse {
+  @ApiProperty({ type: Number, nullable: true, description: '교회별 월간 한도. 무제한이면 null' }) limit: number | null;
+  @ApiProperty({ type: Number, nullable: true, description: '이번 달 남은 횟수. 무제한이면 null' }) remaining: number | null;
 }
