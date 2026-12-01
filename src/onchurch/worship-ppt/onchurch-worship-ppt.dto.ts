@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { WorshipPptUsageRow } from '@/onchurch/worship-ppt/onchurch-ai-usage.repository';
 import { WorshipOrderExtraction } from '@/onchurch/worship-ppt/worship-order';
 
 export class OnchurchWorshipOrderFileRequest {
@@ -35,4 +36,24 @@ export class OnchurchWorshipPptUsageResponse {
   @ApiProperty({ description: '이번 달 사용 횟수' }) used: number;
   @ApiProperty({ type: Number, nullable: true, description: '교회별 월간 한도. 무제한이면 null' }) limit: number | null;
   @ApiProperty({ type: Number, nullable: true, description: '이번 달 남은 횟수. 무제한이면 null' }) remaining: number | null;
+}
+
+export class OnchurchWorshipPptChurchUsageDto {
+  @ApiProperty() churchId: number;
+  @ApiProperty({ type: String, nullable: true, description: '교회 이름. 지워진 교회면 null' }) churchName: string | null;
+  @ApiProperty({ type: String, nullable: true }) slug: string | null;
+  @ApiProperty({ description: '소유자가 테스트 계정인지 여부' }) isTest: boolean;
+  @ApiProperty({ description: '이번 달(한국 시간) PPT 를 만든 횟수' }) createdThisMonth: number;
+  @ApiProperty({ description: 'PPT 를 만든 전체 횟수' }) createdTotal: number;
+  @ApiProperty({ description: '이번 달(한국 시간) 주보 분석 횟수' }) analyzedThisMonth: number;
+  @ApiProperty({ description: '주보 분석 전체 횟수' }) analyzedTotal: number;
+  @ApiProperty({ type: Date, description: '마지막 사용 시각' }) lastUsedAt: Date;
+}
+
+export class OnchurchWorshipPptChurchUsageListResponse {
+  @ApiProperty({ type: [OnchurchWorshipPptChurchUsageDto] }) items: OnchurchWorshipPptChurchUsageDto[];
+
+  constructor(items: WorshipPptUsageRow[]) {
+    this.items = items;
+  }
 }

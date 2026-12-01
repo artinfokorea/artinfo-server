@@ -8,12 +8,22 @@ import { OnchurchBibleController } from '@/onchurch/worship-ppt/onchurch-bible.c
 import { OnchurchBibleRepository } from '@/onchurch/worship-ppt/onchurch-bible.repository';
 import { OnchurchBibleUseCase } from '@/onchurch/worship-ppt/onchurch-bible.usecase';
 import { OnchurchExtractWorshipOrderUseCase } from '@/onchurch/worship-ppt/onchurch-extract-worship-order.usecase';
+import { OnchurchWorshipPptUsageController } from '@/onchurch/worship-ppt/onchurch-worship-ppt-usage.controller';
+import { OnchurchWorshipPptUsageUseCase } from '@/onchurch/worship-ppt/onchurch-worship-ppt-usage.usecase';
 import { OnchurchWorshipPptController } from '@/onchurch/worship-ppt/onchurch-worship-ppt.controller';
 import { WorshipOrderGptService } from '@/onchurch/worship-ppt/worship-order-gpt.service';
 
 @Module({
   imports: [OnchurchChurchModule, OnchurchUserModule],
-  controllers: [OnchurchHymnController, OnchurchWorshipPptController, OnchurchBibleController],
-  providers: [AwsS3Service, OnchurchExtractWorshipOrderUseCase, OnchurchAiUsageRepository, WorshipOrderGptService, OnchurchBibleUseCase, OnchurchBibleRepository],
+  controllers: [OnchurchHymnController, OnchurchWorshipPptController, OnchurchWorshipPptUsageController, OnchurchBibleController],
+  providers: [
+    AwsS3Service,
+    OnchurchExtractWorshipOrderUseCase,
+    OnchurchAiUsageRepository,
+    WorshipOrderGptService,
+    OnchurchBibleUseCase,
+    OnchurchBibleRepository,
+    OnchurchWorshipPptUsageUseCase,
+  ],
 })
 export class OnchurchWorshipPptModule {}
