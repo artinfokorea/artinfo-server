@@ -17,6 +17,8 @@ import { SejongNoticeClient } from './sejong/sejong-notice.client';
 import { SejongArtsJobCrawler } from './sejong/sejong-arts-job.crawler';
 import { GimcheonArtJobCrawler } from './gimcheon/gimcheon-art-job.crawler';
 import { GimcheonNoticeClient } from './gimcheon/gimcheon-notice.client';
+import { GongjuNoticeClient } from './gongju/gongju-notice.client';
+import { GongjuPhilharmonicJobCrawler } from './gongju/gongju-philharmonic-job.crawler';
 import { JobCrawlerController } from './controller/job-crawler.controller';
 import { IncheonNoticeClient } from './incheon/incheon-notice.client';
 import { IncheonPhilharmonicJobCrawler } from './incheon/incheon-philharmonic-job.crawler';
@@ -63,6 +65,8 @@ import { SchedulerLockModule } from '@/common/scheduler/scheduler-lock.module';
     ChuncheonPhilharmonicJobCrawler,
     SejongNoticeClient,
     SejongArtsJobCrawler,
+    GongjuNoticeClient,
+    GongjuPhilharmonicJobCrawler,
     {
       provide: JOB_SOURCE_CRAWLERS,
       useFactory: (...sources: JobSourceCrawler[]) => sources,
@@ -76,6 +80,7 @@ import { SchedulerLockModule } from '@/common/scheduler/scheduler-lock.module';
         GimcheonArtJobCrawler,
         ChuncheonPhilharmonicJobCrawler,
         SejongArtsJobCrawler,
+        GongjuPhilharmonicJobCrawler,
       ],
     },
   ],

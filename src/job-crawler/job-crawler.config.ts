@@ -211,6 +211,26 @@ export const jobCrawlerConfig = {
     imageUrl: env('JOB_CRAWLER_SEJONG_IMAGE_URL', ''),
     imageFile: 'assets/job-crawler/sejong.png',
   },
+  gongju: {
+    /**
+     * 공주시충남교향악단 공지사항 (공주시 누리집 eGov 게시판).
+     * 목록 {boardPath}/list.do?pageIndex=N (등록일 내림차순 10건), 상세 view.do?nttId=, 첨부 /cmm/fms/FileDown.do?atchFileId=&fileSn= — 모두 GET.
+     * 주의: 2026-12-01 기준 이 사이트는 userAgent(ArtinfoBot) 요청의 연결을 끊는다 (robots.txt 포함). 공주시가 허용해야 수집된다
+     */
+    origin: 'https://www.gongju.go.kr',
+    boardPath: '/bbs/BBSMSTR_000000000730',
+    maxListPages: Number(env('JOB_CRAWLER_GONGJU_MAX_PAGES', '10')),
+    /** 제목 조건: '충남교향악단' 과 '모집' 또는 '채용' */
+    titleKeywords: ['충남교향악단', ['모집', '채용']] as (string | string[])[],
+    /** 전형 단계·결과 안내 공고는 새 채용이 아니다 (합격자 공고는 전역 제외) */
+    excludedTitleKeywords: ['1차', '2차', '3차', '결과', '면접'],
+    companyName: '충남교향악단',
+    address: '충남 공주시 봉황로 1',
+    addressDetail: '충남교향악단',
+    /** 채용 대표 이미지 URL. 비어 있으면 imageFile(충남교향악단 로고)을 기동 후 첫 등록 때 S3 에 올려 쓴다 */
+    imageUrl: env('JOB_CRAWLER_GONGJU_IMAGE_URL', ''),
+    imageFile: 'assets/job-crawler/gongju.png',
+  },
 };
 
 /** 한국 시간 기준 오늘 (YYYY-MM-DD) */
