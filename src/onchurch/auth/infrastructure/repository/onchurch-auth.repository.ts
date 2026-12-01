@@ -37,6 +37,10 @@ export class OnchurchAuthRepository implements IOnchurchAuthRepository {
     });
   }
 
+  async findSession(userId: number, refreshToken: string): Promise<OnchurchAuth | null> {
+    return this.authRepository.findOneBy({ userId, refreshToken });
+  }
+
   async renewAccessToken(user: OnchurchUser, accessToken: string, refreshToken: string): Promise<OnchurchAuth> {
     const newAccessToken = this.getAccessToken(user);
     const updateResult = await this.authRepository.update(

@@ -27,6 +27,14 @@ export class RedisRepository implements OnModuleDestroy {
     return null;
   }
 
+  /** 값을 읽으면서 바로 지운다(원자적). 동시에 요청해도 한쪽만 값을 받는다 */
+  async takeByKey(key: string) {
+    const results = await this.redisClient.multi().get(key).del(key).exec();
+    const [error, value] = results?.[0] ?? [null, null];
+    if (error) throw error;
+    return typeof value === 'string' ? JSON.parse(value) : null;
+  }
+
   async setValue(command: RedisSetCommand) {
     const valueJSON = JSON.stringify(command.value);
     await this.redisClient.set(command.key, valueJSON, 'EX', command.ttl);

@@ -155,3 +155,27 @@ export class OnchurchWithdrawNotAllowed extends HttpException {
     );
   }
 }
+
+export class OnchurchHandoffNotAllowed extends HttpException {
+  constructor() {
+    super(
+      {
+        code: 'ONCHURCH-AUTH-014',
+        message: '로그인을 이어갈 수 없습니다. 다시 로그인해주세요.',
+      },
+      HttpStatus.FORBIDDEN,
+    );
+  }
+}
+
+export class OnchurchHandoffInvalid extends HttpException {
+  constructor() {
+    super(
+      {
+        code: 'ONCHURCH-AUTH-015',
+        message: '로그인 연결이 만료되었습니다. 다시 로그인해주세요.',
+      },
+      HttpStatus.BAD_REQUEST,
+    );
+  }
+}
