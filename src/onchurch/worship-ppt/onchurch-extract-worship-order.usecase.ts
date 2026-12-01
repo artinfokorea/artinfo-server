@@ -20,11 +20,11 @@ export class OnchurchExtractWorshipOrderUseCase {
     private readonly gpt: WorshipOrderGptService,
   ) {}
 
-  async getUsage(userId: number): Promise<{ limit: number | null; remaining: number | null }> {
+  async getUsage(userId: number): Promise<{ limit: number | null; remaining: number | null; used: number }> {
     const { church, isTest } = await this.getManagedChurch(userId);
-    if (isTest) return { limit: null, remaining: null };
     const used = await this.usage.countThisMonth(church.id, USAGE_KIND);
-    return { limit: MONTHLY_LIMIT, remaining: Math.max(0, MONTHLY_LIMIT - used) };
+    if (isTest) return { limit: null, remaining: null, used };
+    return { limit: MONTHLY_LIMIT, remaining: Math.max(0, MONTHLY_LIMIT - used), used };
   }
 
   async execute(userId: number, file: UploadFile | undefined): Promise<WorshipOrderExtraction & { remaining: number | null }> {

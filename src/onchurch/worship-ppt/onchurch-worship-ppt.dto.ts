@@ -32,6 +32,7 @@ export class OnchurchWorshipOrderResponse {
 }
 
 export class OnchurchWorshipPptUsageResponse {
+  @ApiProperty({ description: '이번 달 사용 횟수' }) used: number;
   @ApiProperty({ type: Number, nullable: true, description: '교회별 월간 한도. 무제한이면 null' }) limit: number | null;
   @ApiProperty({ type: Number, nullable: true, description: '이번 달 남은 횟수. 무제한이면 null' }) remaining: number | null;
 }

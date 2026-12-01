@@ -68,8 +68,8 @@ describe('OnchurchExtractWorshipOrderUseCase', () => {
   });
 
   it('일반 교회와 테스트 교회의 사용량 표시를 반환한다', async () => {
-    await expect(build({ used: 8 }).useCase.getUsage(1)).resolves.toEqual({ limit: 10, remaining: 2 });
-    await expect(build({ isTest: true }).useCase.getUsage(1)).resolves.toEqual({ limit: null, remaining: null });
+    await expect(build({ used: 8 }).useCase.getUsage(1)).resolves.toEqual({ limit: 10, remaining: 2, used: 8 });
+    await expect(build({ isTest: true, used: 17 }).useCase.getUsage(1)).resolves.toEqual({ limit: null, remaining: null, used: 17 });
     await expect(build({ church: null }).useCase.getUsage(1)).rejects.toThrow(ForbiddenException);
   });
 });
