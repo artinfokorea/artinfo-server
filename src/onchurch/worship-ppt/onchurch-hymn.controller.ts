@@ -37,7 +37,9 @@ export class OnchurchHymnController {
     const owner = await this.users.findOneOrThrowById(church.ownerId);
     if (!owner.isTest) throw new ForbiddenException('아직 준비 중인 기능입니다.');
     if (number < 1 || number > 645 || page < 1 || page > 20) throw new BadRequestException('찬송가 장 번호와 쪽수를 확인해 주세요.');
-    if (edition !== '2026-04-hy' && edition !== 'getwater-background') throw new BadRequestException('지원하는 찬송가 자료를 선택해 주세요.');
+    if (edition !== '2026-04-hy' && edition !== 'getwater-background' && edition !== 'decrecendo-wide') {
+      throw new BadRequestException('지원하는 찬송가 자료를 선택해 주세요.');
+    }
     const folder = String(number).padStart(3, '0');
     const file = String(page).padStart(3, '0');
     const bytes = await this.s3.readObject(`prod/onchurch/hymnal/${edition}/${folder}/${file}.png`);

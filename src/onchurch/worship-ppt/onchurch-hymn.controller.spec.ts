@@ -17,6 +17,12 @@ describe('새찬송가 악보 조회', () => {
     expect(s3.readObject).toHaveBeenCalledWith('prod/onchurch/hymnal/2026-04-hy/021/006.png');
   });
 
+  it('데크레센도 판은 해당 판의 이미지 경로에서 읽는다', async () => {
+    const { controller, s3 } = setup();
+    await expect(controller.slide(admin, 645, 1, 'decrecendo-wide')).resolves.toEqual({ data: 'data:image/png;base64,AQID' });
+    expect(s3.readObject).toHaveBeenCalledWith('prod/onchurch/hymnal/decrecendo-wide/645/001.png');
+  });
+
   it('관리 권한이 없거나 시험 대상이 아니면 저장소를 읽지 않는다', async () => {
     for (const { controller, s3 } of [setup(null), setup({ ownerId: 7 }, false)]) {
       await expect(controller.slide(admin, 21, 1)).rejects.toThrow(ForbiddenException);
