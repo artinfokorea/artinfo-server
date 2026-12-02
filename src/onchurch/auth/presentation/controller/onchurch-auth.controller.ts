@@ -31,6 +31,9 @@ import { OnchurchWithdrawRequest } from '@/onchurch/auth/presentation/dto/reques
 import { OnchurchHandoffUseCase } from '@/onchurch/auth/application/usecase/onchurch-handoff.usecase';
 import { OnchurchIssueHandoffRequest, OnchurchRedeemHandoffRequest } from '@/onchurch/auth/presentation/dto/request/onchurch-handoff.request';
 import { OnchurchHandoffResponse } from '@/onchurch/auth/presentation/dto/response/onchurch-handoff.response';
+import { OnchurchLogoutUseCase } from '@/onchurch/auth/application/usecase/onchurch-logout.usecase';
+import { OnchurchLogoutRequest, OnchurchPeerLogoutRequest } from '@/onchurch/auth/presentation/dto/request/onchurch-logout.request';
+import { OnchurchLogoutResponse, OnchurchPeerLogoutResponse } from '@/onchurch/auth/presentation/dto/response/onchurch-logout.response';
 import { AuthSignature } from '@/common/decorator/AuthSignature';
 import { UserSignature } from '@/common/type/type';
 import { USER_TYPE } from '@/user/entity/user.entity';
@@ -50,6 +53,7 @@ export class OnchurchAuthController {
     private readonly appLoginUseCase: OnchurchAppLoginUseCase,
     private readonly withdrawUseCase: OnchurchWithdrawUseCase,
     private readonly handoffUseCase: OnchurchHandoffUseCase,
+    private readonly logoutUseCase: OnchurchLogoutUseCase,
   ) {}
 
   @RestApiPost(OnchurchSendVerificationResponse, { path: '/verifications/mobile', description: '온처치 휴대폰 인증번호 발송' })
@@ -145,9 +149,19 @@ export class OnchurchAuthController {
     return new OnchurchAuthTokensResponse(auth);
   }
 
+  @RestApiPost(OnchurchLogoutResponse, { path: '/logout', description: '온처치 로그아웃 (이 세션만)' })
+  async logout(@Body() request: OnchurchLogoutRequest) {
+    return new OnchurchLogoutResponse(await this.logoutUseCase.logout(request.refreshToken));
+  }
+
+  @RestApiPost(OnchurchPeerLogoutResponse, { path: '/logout/peer', description: '온처치 다른 도메인에 남은 같은 계정 로그아웃' })
+  async logoutPeer(@Body() request: OnchurchPeerLogoutRequest) {
+    return new OnchurchPeerLogoutResponse(await this.logoutUseCase.logoutPeer(request.ticket, request.refreshToken));
+  }
+
   @RestApiPost(OnchurchAuthTokensResponse, { path: '/refresh', description: '온처치 토큰 재발급' })
   async refreshTokens(@Body() request: OnchurchRefreshTokensRequest) {
-    const auth = await this.refreshTokensUseCase.execute(request.accessToken, request.refreshToken);
+    const auth = await this.refreshTokensUseCase.execute(request.refreshToken);
 
     return new OnchurchAuthTokensResponse(auth);
   }

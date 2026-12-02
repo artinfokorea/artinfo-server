@@ -156,6 +156,18 @@ export class OnchurchWithdrawNotAllowed extends HttpException {
   }
 }
 
+export class OnchurchSessionExpired extends HttpException {
+  constructor() {
+    super(
+      {
+        code: 'ONCHURCH-AUTH-016',
+        message: '로그인이 만료되었습니다. 다시 로그인해주세요.',
+      },
+      HttpStatus.UNAUTHORIZED,
+    );
+  }
+}
+
 export class OnchurchHandoffNotAllowed extends HttpException {
   constructor() {
     super(

@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { MoreThan, Repository } from 'typeorm';
 import { JwtService } from '@nestjs/jwt';
 import { IOnchurchAuthRepository } from '@/onchurch/auth/domain/repository/onchurch-auth.repository.interface';
 import { OnchurchAuth, OnchurchAuthCreator } from '@/onchurch/auth/domain/entity/onchurch-auth.entity';
 import { OnchurchUser } from '@/onchurch/user/domain/entity/onchurch-user.entity';
-import { OnchurchAuthNotFound, OnchurchFailedToRenewToken } from '@/onchurch/auth/domain/exception/onchurch-auth.exception';
+import { OnchurchAuthNotFound, OnchurchSessionExpired } from '@/onchurch/auth/domain/exception/onchurch-auth.exception';
 
 interface TokenPayload {
   token: string;
@@ -41,13 +41,21 @@ export class OnchurchAuthRepository implements IOnchurchAuthRepository {
     return this.authRepository.findOneBy({ userId, refreshToken });
   }
 
-  async renewAccessToken(user: OnchurchUser, accessToken: string, refreshToken: string): Promise<OnchurchAuth> {
+  async findActiveSession(refreshToken: string): Promise<OnchurchAuth | null> {
+    return this.authRepository.findOneBy(this.active(refreshToken));
+  }
+
+  async revokeSession(refreshToken: string): Promise<void> {
+    await this.authRepository.update(this.active(refreshToken), { refreshTokenExpiresIn: new Date() });
+  }
+
+  async renewAccessToken(user: OnchurchUser, refreshToken: string): Promise<OnchurchAuth> {
     const newAccessToken = this.getAccessToken(user);
-    const updateResult = await this.authRepository.update(
-      { accessToken, refreshToken },
-      { accessToken: newAccessToken.token, accessTokenExpiresIn: newAccessToken.expiresIn },
-    );
-    if (!updateResult.affected) throw new OnchurchFailedToRenewToken();
+    const updateResult = await this.authRepository.update(this.active(refreshToken), {
+      accessToken: newAccessToken.token,
+      accessTokenExpiresIn: newAccessToken.expiresIn,
+    });
+    if (!updateResult.affected) throw new OnchurchSessionExpired();
 
     const auth = await this.authRepository.findOneBy({ accessToken: newAccessToken.token, refreshToken });
     if (!auth) throw new OnchurchAuthNotFound();
@@ -55,25 +63,27 @@ export class OnchurchAuthRepository implements IOnchurchAuthRepository {
     return auth;
   }
 
-  async renewTokens(user: OnchurchUser, accessToken: string, refreshToken: string): Promise<OnchurchAuth> {
+  async renewTokens(user: OnchurchUser, refreshToken: string): Promise<OnchurchAuth> {
     const newAccessToken = this.getAccessToken(user);
     const newRefreshToken = this.getRefreshToken();
 
-    const updateResult = await this.authRepository.update(
-      { accessToken, refreshToken },
-      {
-        accessToken: newAccessToken.token,
-        accessTokenExpiresIn: newAccessToken.expiresIn,
-        refreshToken: newRefreshToken.token,
-        refreshTokenExpiresIn: newRefreshToken.expiresIn,
-      },
-    );
-    if (!updateResult.affected) throw new OnchurchFailedToRenewToken();
+    const updateResult = await this.authRepository.update(this.active(refreshToken), {
+      accessToken: newAccessToken.token,
+      accessTokenExpiresIn: newAccessToken.expiresIn,
+      refreshToken: newRefreshToken.token,
+      refreshTokenExpiresIn: newRefreshToken.expiresIn,
+    });
+    if (!updateResult.affected) throw new OnchurchSessionExpired();
 
     const auth = await this.authRepository.findOneBy({ accessToken: newAccessToken.token, refreshToken: newRefreshToken.token });
     if (!auth) throw new OnchurchAuthNotFound();
 
     return auth;
+  }
+
+  // 재발급할 때도 확인해, 동시에 로그아웃한 세션이 되살아나지 않게 한다
+  private active(refreshToken: string) {
+    return { refreshToken, refreshTokenExpiresIn: MoreThan(new Date()) };
   }
 
   private getAccessToken(user: OnchurchUser): TokenPayload {
