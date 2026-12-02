@@ -1,7 +1,14 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { LandingSection, LandingTrack, MAX_EVENTS_PER_VISIT, MERGED_LANDING_VERSIONS, RETENTION_DAYS } from '@/onchurch/landing-stats/landing-visit';
+import {
+  LandingSection,
+  LandingTrack,
+  MAX_EVENTS_PER_VISIT,
+  MERGED_LANDING_VERSIONS,
+  RETENTION_DAYS,
+  SPLIT_LANDING_VERSIONS,
+} from '@/onchurch/landing-stats/landing-visit';
 
 export interface LandingStatsFilter {
   from: string;
@@ -137,6 +144,23 @@ export class OnchurchLandingStatsRepository implements OnModuleInit {
       PRIMARY KEY (visit_id, name, key)
     )`);
     for (const [from, to] of MERGED_LANDING_VERSIONS) await this.mergeVersion(from, to);
+    for (const split of SPLIT_LANDING_VERSIONS) await this.splitVersion(split);
+  }
+
+  /** 한 문장이라 중간에 실패하면 전부 되돌아가고, 이미 옮겼으면 아무것도 바꾸지 않는다 */
+  private async splitVersion({ from, to, marker, since, until }: (typeof SPLIT_LANDING_VERSIONS)[number]): Promise<void> {
+    await this.dataSource.query(
+      `WITH kept AS (
+         INSERT INTO onchurch_landing_versions AS ver (version, headline, sections, first_seen_at)
+         SELECT $2::varchar, headline, sections, $4::timestamptz FROM onchurch_landing_versions WHERE version = $1::varchar
+         ON CONFLICT (version) DO UPDATE SET first_seen_at = LEAST(ver.first_seen_at, EXCLUDED.first_seen_at)
+       )
+       UPDATE onchurch_landing_visits v SET landing_version = $2::varchar
+        WHERE v.landing_version = $1::varchar AND v.started_at < $5::timestamptz
+          AND (v.started_at >= $4::timestamptz OR EXISTS (
+            SELECT 1 FROM onchurch_landing_events e WHERE e.visit_id = v.id AND e.name = 'signup_step' AND e.key = $3::varchar))`,
+      [from, to, marker, since, until],
+    );
   }
 
   /** 한 문장이라 중간에 실패하면 전부 되돌아가고, 이미 합쳤으면 아무것도 바꾸지 않는다 */

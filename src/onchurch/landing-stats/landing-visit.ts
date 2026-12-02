@@ -24,6 +24,15 @@ export type LandingEventName = (typeof LANDING_EVENT_NAMES)[number];
  */
 export const MERGED_LANDING_VERSIONS: ReadonlyMap<string, string> = new Map([['ff4590', 'o0m72c']]);
 
+/**
+ * 랜딩 버전은 랜딩과 가입 화면을 한 묶음으로 본다(웹이 가입 단계 구성까지 넣어 버전을 만든다).
+ * 가입 화면만 먼저 바뀌어 옛 버전으로 들어온 방문을 새 묶음 버전으로 옮긴다 — 새 가입 단계(marker)를 거쳤거나 since 뒤에 들어온 방문.
+ * o0m72c → lsul7s: 가입 첫 단계를 교회 이름 한 칸으로 (2026-12-02 17:51 KST 커밋, 배포 여유 10분)
+ */
+export const SPLIT_LANDING_VERSIONS: readonly { from: string; to: string; marker: string; since: string; until: string }[] = [
+  { from: 'o0m72c', to: 'lsul7s', marker: 'site', since: '2026-12-02T09:01:38Z', until: '2026-12-04T00:00:00Z' },
+];
+
 export const MAX_EVENTS_PER_REQUEST = 30;
 export const MAX_EVENTS_PER_VISIT = 150;
 export const MAX_REQUESTS_PER_IP_HOUR = 3000;
