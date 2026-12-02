@@ -50,6 +50,6 @@ describe('OnchurchLandingStatsUseCase', () => {
     await expect(build().useCase.report(1, { from: '2026-11-30', to: '2026-11-01' })).rejects.toThrow(BadRequestException);
     const { useCase, repository } = build();
     await useCase.report(1, { ...q, channel: '구글 광고', environment: '' });
-    expect(repository.report).toHaveBeenCalledWith({ ...q, channel: '구글 광고', environment: null, version: null });
+    expect(repository.report).toHaveBeenCalledWith({ ...q, channel: '구글 광고', environment: null, version: null, signupVersion: null });
   });
 });

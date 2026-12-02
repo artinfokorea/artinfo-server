@@ -76,6 +76,7 @@ describe('normalizeTrack — 공개 API 로 들어온 값 거르기', () => {
       visitCount: 2,
       source: { utmSource: null, utmMedium: null, utmCampaign: null, utmContent: null, clickId: null, referrer: null },
       landing: { version: 'abc123', headline: '새 제목', sections: [{ key: '새섹션', label: '처음 보는 섹션' }] },
+      signupForm: null,
       events: [{ name: 'section_view', key: '새섹션', label: '처음 보는 섹션', section: null, pos: 3, seconds: 7 }],
     });
   });
@@ -95,6 +96,15 @@ describe('normalizeTrack — 공개 API 로 들어온 값 거르기', () => {
     expect(track?.events).toEqual([
       { name: 'signup_visit', key: 'click:hero:무료로 시작하기', label: '무료로 시작하기', section: '첫 화면', pos: 0, seconds: 4 },
     ]);
+  });
+
+  it('가입 화면 버전은 랜딩 버전과 따로 받고, 형식이 틀리면 버린다', () => {
+    const form = (signupForm: unknown) => normalizeTrack({ visitId: ID, signupForm })?.signupForm;
+    expect(form({ version: 'av6hxb', label: ' 교회 이름  →  인증 ' })).toEqual({ version: 'av6hxb', label: '교회 이름 → 인증' });
+    expect(form({ version: 'av6hxb' })).toEqual({ version: 'av6hxb', label: 'av6hxb' });
+    expect(form({ version: 'AV6HXB!' })).toBeNull();
+    expect(form('av6hxb')).toBeNull();
+    expect(form(undefined)).toBeNull();
   });
 
   it('너무 긴 글자·너무 많은 이벤트·이상한 숫자는 잘라 낸다', () => {

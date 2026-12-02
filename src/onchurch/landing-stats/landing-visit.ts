@@ -24,6 +24,17 @@ export type LandingEventName = (typeof LANDING_EVENT_NAMES)[number];
  */
 export const MERGED_LANDING_VERSIONS: ReadonlyMap<string, string> = new Map([['ff4590', 'o0m72c']]);
 
+/**
+ * 가입 화면 버전을 보내기 전에 쌓인 방문 — 기동 시 가입 기록의 시각·단계로 버전을 채운다.
+ * tinpse: 3단계(기본 정보·연락처·인증), av6hxb: 첫 단계를 교회 이름 한 칸으로 줄인 4단계 (2026-12-02 17:51 KST 커밋, 배포 여유 10분)
+ */
+export const SIGNUP_VERSION_BACKFILL = {
+  before: { version: 'tinpse', label: '교회 기본 정보 → 교회 연락처 → 본인 인증 및 약관 동의', until: '2026-12-02T08:51:38Z' },
+  after: { version: 'av6hxb', label: '교회 이름 → 담임목사님과 홈페이지 주소 → 교회 연락처 → 본인 인증 및 약관 동의', from: '2026-12-02T09:01:38Z' },
+  /** 이 시각 뒤의 기록은 웹이 버전을 보내므로 건드리지 않는다 */
+  end: '2026-12-03T15:00:00Z',
+} as const;
+
 export const MAX_EVENTS_PER_REQUEST = 30;
 export const MAX_EVENTS_PER_VISIT = 150;
 export const MAX_REQUESTS_PER_IP_HOUR = 3000;
@@ -63,6 +74,8 @@ export interface LandingTrack {
   visitCount: number;
   source: LandingSource;
   landing: { version: string; headline: string; sections: LandingSection[] } | null;
+  /** 가입 화면 버전 — 가입 단계 구성이 바뀌면 웹이 새 값을 보낸다 */
+  signupForm: { version: string; label: string } | null;
   events: LandingEvent[];
 }
 
@@ -93,6 +106,8 @@ export function normalizeTrack(raw: unknown): LandingTrack | null {
   const landing = obj(body.landing);
   const sentVersion = typeof landing.version === 'string' && /^[a-z0-9]{1,16}$/.test(landing.version) ? landing.version : null;
   const version = sentVersion && (MERGED_LANDING_VERSIONS.get(sentVersion) ?? sentVersion);
+  const signupForm = obj(body.signupForm);
+  const signupVersion = typeof signupForm.version === 'string' && /^[a-z0-9]{1,16}$/.test(signupForm.version) ? signupForm.version : null;
 
   const sections = (Array.isArray(landing.sections) ? landing.sections.slice(0, MAX_SECTIONS) : []).flatMap(item => {
     const key = text(obj(item).key, 120);
@@ -130,6 +145,7 @@ export function normalizeTrack(raw: unknown): LandingTrack | null {
       referrer: text(source.referrer, 500),
     },
     landing: version ? { version, headline: text(landing.headline, 120) ?? version, sections } : null,
+    signupForm: signupVersion ? { version: signupVersion, label: text(signupForm.label, 200) ?? signupVersion } : null,
     events,
   };
 }

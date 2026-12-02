@@ -28,6 +28,12 @@ export class OnchurchLandingStatsRequest {
   @MaxLength(16)
   @ApiProperty({ type: String, required: false, description: '랜딩 버전' })
   version?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  @ApiProperty({ type: String, required: false, description: '가입 화면 버전' })
+  signupVersion?: string;
 }
 
 export class OnchurchLandingStatsResponse {

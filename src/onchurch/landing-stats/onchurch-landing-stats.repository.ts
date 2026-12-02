@@ -1,7 +1,14 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { LandingSection, LandingTrack, MAX_EVENTS_PER_VISIT, MERGED_LANDING_VERSIONS, RETENTION_DAYS } from '@/onchurch/landing-stats/landing-visit';
+import {
+  LandingSection,
+  LandingTrack,
+  MAX_EVENTS_PER_VISIT,
+  MERGED_LANDING_VERSIONS,
+  RETENTION_DAYS,
+  SIGNUP_VERSION_BACKFILL,
+} from '@/onchurch/landing-stats/landing-visit';
 
 export interface LandingStatsFilter {
   from: string;
@@ -9,11 +16,17 @@ export interface LandingStatsFilter {
   channel: string | null;
   environment: string | null;
   version: string | null;
+  signupVersion: string | null;
 }
 
 export interface LandingStatsReport {
   trackingSince: Date | null;
-  options: { channels: string[]; environments: string[]; versions: { version: string; headline: string; firstSeenAt: Date }[] };
+  options: {
+    channels: string[];
+    environments: string[];
+    versions: { version: string; headline: string; firstSeenAt: Date }[];
+    signupVersions: { version: string; label: string; firstSeenAt: Date }[];
+  };
   summary: {
     visitors: number;
     clicked: number;
@@ -85,6 +98,7 @@ const VISITS_CTE = `WITH f AS (
     FROM onchurch_landing_events WHERE visit_id = v.id
   ) e
   WHERE ${BASE_WHERE} AND v.landing_version IS NOT NULL AND ($5::text IS NULL OR v.landing_version = $5)
+    AND ($6::text IS NULL OR v.signup_version = $6)
 )`;
 
 /**
@@ -124,6 +138,12 @@ export class OnchurchLandingStatsRepository implements OnModuleInit {
       load_ms         INTEGER,
       visit_count     INTEGER NOT NULL DEFAULT 1
     )`);
+    await this.dataSource.query(`ALTER TABLE onchurch_landing_visits ADD COLUMN IF NOT EXISTS signup_version VARCHAR(16)`);
+    await this.dataSource.query(`CREATE TABLE IF NOT EXISTS onchurch_signup_versions (
+      version       VARCHAR(16) PRIMARY KEY,
+      label         VARCHAR(200) NOT NULL,
+      first_seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`);
     await this.dataSource.query(`CREATE INDEX IF NOT EXISTS idx_onchurch_landing_visits_started ON onchurch_landing_visits (started_at)`);
     await this.dataSource.query(`CREATE TABLE IF NOT EXISTS onchurch_landing_events (
       visit_id   UUID NOT NULL REFERENCES onchurch_landing_visits (id) ON DELETE CASCADE,
@@ -137,6 +157,31 @@ export class OnchurchLandingStatsRepository implements OnModuleInit {
       PRIMARY KEY (visit_id, name, key)
     )`);
     for (const [from, to] of MERGED_LANDING_VERSIONS) await this.mergeVersion(from, to);
+    await this.backfillSignupVersion();
+  }
+
+  /** 가입 화면 버전을 보내기 전의 방문에 버전을 채운다 — 비어 있는 행만 바꾸므로 여러 번 돌아도 같다 */
+  private async backfillSignupVersion(): Promise<void> {
+    const { before, after, end } = SIGNUP_VERSION_BACKFILL;
+    await this.dataSource.query(
+      `INSERT INTO onchurch_signup_versions (version, label, first_seen_at)
+       VALUES ($1, $2, COALESCE((SELECT MIN(started_at) FROM onchurch_landing_visits), now())), ($3, $4, $5::timestamptz)
+       ON CONFLICT (version) DO NOTHING`,
+      [before.version, before.label, after.version, after.label, after.from],
+    );
+    // 배포 전에 가입 화면을 처음 열었으면 이전 버전(처음 본 버전을 지킨다), 새 가입 화면에만 있는 단계(site)를 거쳤거나
+    // 배포 뒤에 열었으면 새 버전. 배포 중이던 10분 사이에 처음 열고 site 기록이 없는 방문은 비워 둔다
+    await this.dataSource.query(
+      `UPDATE onchurch_landing_visits v SET signup_version = CASE
+          WHEN s.first_at < $1::timestamptz THEN $2::varchar
+          WHEN s.has_site OR s.first_at >= $3::timestamptz THEN $4::varchar
+        END
+         FROM (SELECT visit_id, MIN(created_at) AS first_at, bool_or(key = 'site') AS has_site
+                 FROM onchurch_landing_events WHERE name = 'signup_step' GROUP BY visit_id) s
+        WHERE s.visit_id = v.id AND v.signup_version IS NULL AND s.first_at < $5::timestamptz
+          AND (s.has_site OR s.first_at >= $3::timestamptz OR s.first_at < $1::timestamptz)`,
+      [before.until, before.version, after.from, after.version, end],
+    );
   }
 
   /** 한 문장이라 중간에 실패하면 전부 되돌아가고, 이미 합쳤으면 아무것도 바꾸지 않는다 */
@@ -155,24 +200,42 @@ export class OnchurchLandingStatsRepository implements OnModuleInit {
   }
 
   async save(track: LandingTrack, channel: string, environment: string): Promise<void> {
-    const { landing, source } = track;
+    const { landing, source, signupForm } = track;
+    if (signupForm) {
+      await this.dataSource.query(`INSERT INTO onchurch_signup_versions (version, label) VALUES ($1, $2) ON CONFLICT (version) DO NOTHING`, [
+        signupForm.version,
+        signupForm.label,
+      ]);
+    }
     if (landing) {
       await this.dataSource.query(
         `INSERT INTO onchurch_landing_versions (version, headline, sections) VALUES ($1, $2, $3::jsonb) ON CONFLICT (version) DO NOTHING`,
         [landing.version, landing.headline, JSON.stringify(landing.sections)],
       );
     }
-    // 방문 경로·버전은 처음 값을 지키고, 머문 시간·방문 횟수는 큰 값으로만 바꾼다(요청이 늦게·두 번 와도 안전)
+    // 방문 경로·버전(랜딩·가입 화면)은 처음 값을 지키고, 머문 시간·방문 횟수는 큰 값으로만 바꾼다(요청이 늦게·두 번 와도 안전)
     await this.dataSource.query(
       `INSERT INTO onchurch_landing_visits AS v
-         (id, landing_version, channel, campaign, content, environment, landing_seconds, load_ms, visit_count)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         (id, landing_version, channel, campaign, content, environment, landing_seconds, load_ms, visit_count, signup_version)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        ON CONFLICT (id) DO UPDATE SET
          landing_version = COALESCE(v.landing_version, EXCLUDED.landing_version),
+         signup_version = COALESCE(v.signup_version, EXCLUDED.signup_version),
          landing_seconds = GREATEST(v.landing_seconds, EXCLUDED.landing_seconds),
          load_ms = COALESCE(v.load_ms, EXCLUDED.load_ms),
          visit_count = GREATEST(v.visit_count, EXCLUDED.visit_count)`,
-      [track.visitId, landing?.version ?? null, channel, source.utmCampaign, source.utmContent, environment, track.seconds, track.loadMs, track.visitCount],
+      [
+        track.visitId,
+        landing?.version ?? null,
+        channel,
+        source.utmCampaign,
+        source.utmContent,
+        environment,
+        track.seconds,
+        track.loadMs,
+        track.visitCount,
+        signupForm?.version ?? null,
+      ],
     );
     for (const event of track.events) {
       await this.dataSource.query(
@@ -193,11 +256,16 @@ export class OnchurchLandingStatsRepository implements OnModuleInit {
         WHERE ver.first_seen_at < now() - interval '${RETENTION_DAYS} days'
           AND NOT EXISTS (SELECT 1 FROM onchurch_landing_visits v WHERE v.landing_version = ver.version)`,
     );
+    await this.dataSource.query(
+      `DELETE FROM onchurch_signup_versions ver
+        WHERE ver.first_seen_at < now() - interval '${RETENTION_DAYS} days'
+          AND NOT EXISTS (SELECT 1 FROM onchurch_landing_visits v WHERE v.signup_version = ver.version)`,
+    );
   }
 
   async report(filter: LandingStatsFilter): Promise<LandingStatsReport> {
     const base = [filter.from, filter.to, filter.channel, filter.environment];
-    const params = [...base, filter.version];
+    const params = [...base, filter.version, filter.signupVersion];
     const query = <T>(sql: string): Promise<T[]> => this.dataSource.query(`${VISITS_CTE} ${sql}`, params);
 
     const [since] = await this.dataSource.query(`SELECT MIN(started_at) AS "trackingSince" FROM onchurch_landing_visits`);
@@ -245,6 +313,7 @@ export class OnchurchLandingStatsRepository implements OnModuleInit {
           (COUNT(*) FILTER (WHERE f.completed))::int AS completed
         FROM f CROSS JOIN LATERAL (VALUES
           ('version', f.landing_version::text),
+          ('signup_version', f.signup_version::text),
           ('channel', f.channel::text),
           ('campaign', f.campaign::text),
           ('content', f.content::text),
@@ -314,7 +383,7 @@ export class OnchurchLandingStatsRepository implements OnModuleInit {
        SELECT key, COUNT(*)::int AS visitors, AVG(seconds)::float AS "avgSeconds",
               (COUNT(*) FILTER (WHERE rn = 1 AND NOT went_on))::int AS "stoppedHere"
          FROM p GROUP BY key`,
-      [...params.slice(0, 4), current.version],
+      [...params.slice(0, 4), current.version, params[5]],
     );
     const byKey = new Map(rows.map(row => [row.key, row]));
     // 아무도 보지 않은 섹션도 0 으로 보여야 하므로 버전에 저장된 목록을 기준으로 만든다
@@ -343,6 +412,12 @@ export class OnchurchLandingStatsRepository implements OnModuleInit {
       versions: await this.dataSource.query(
         `SELECT ver.version, ver.headline, ver.first_seen_at AS "firstSeenAt" FROM onchurch_landing_versions ver
           WHERE EXISTS (SELECT 1 FROM onchurch_landing_visits v WHERE v.landing_version = ver.version AND ${BASE_WHERE})
+          ORDER BY ver.first_seen_at DESC LIMIT 50`,
+        range,
+      ),
+      signupVersions: await this.dataSource.query(
+        `SELECT ver.version, ver.label, ver.first_seen_at AS "firstSeenAt" FROM onchurch_signup_versions ver
+          WHERE EXISTS (SELECT 1 FROM onchurch_landing_visits v WHERE v.signup_version = ver.version AND ${BASE_WHERE})
           ORDER BY ver.first_seen_at DESC LIMIT 50`,
         range,
       ),
