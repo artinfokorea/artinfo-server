@@ -26,10 +26,7 @@ export class OnchurchLandingStatsUseCase {
     await this.repository.save(track, classifyChannel(track.source), describeEnvironment(userAgent));
   }
 
-  async report(
-    userId: number,
-    request: { from: string; to: string; channel?: string; environment?: string; version?: string; signupVersion?: string },
-  ): Promise<LandingStatsReport> {
+  async report(userId: number, request: { from: string; to: string; channel?: string; environment?: string; version?: string }): Promise<LandingStatsReport> {
     const user = await this.userRepository.findOneOrThrowById(userId);
     if (user.role !== ONCHURCH_USER_ROLE.MASTER) throw new ForbiddenException('마스터 권한이 필요합니다.');
     if (!isValidDateRange(request.from, request.to)) throw new BadRequestException('조회 기간은 180일 이내로 골라 주세요.');
@@ -39,7 +36,6 @@ export class OnchurchLandingStatsUseCase {
       channel: request.channel || null,
       environment: request.environment || null,
       version: request.version || null,
-      signupVersion: request.signupVersion || null,
     });
   }
 
