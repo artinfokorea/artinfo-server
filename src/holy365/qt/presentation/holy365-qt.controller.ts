@@ -1,0 +1,127 @@
+import { Body, Param, ParseIntPipe, Query } from '@nestjs/common';
+import { ApiProperty } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { IsArray, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { RestApiController, RestApiDelete, RestApiGet, RestApiPost, RestApiPut } from '@/common/decorator/rest-api';
+import { OkResponse } from '@/common/response/ok.response';
+import { Holy365Protected, Holy365Signature, Holy365User } from '@/holy365/common/holy365-auth.guard';
+import { Holy365QtUseCase } from '@/holy365/qt/application/holy365-qt.usecase';
+import { Holy365QtRow } from '@/holy365/qt/infrastructure/holy365-qt.repository';
+import { HOLY365_QT_REFLECTION_MAX, passageLabel } from '@/holy365/qt/domain/holy365-qt';
+
+export class Holy365CreateQtRequest {
+  @IsInt() @Min(1) @Max(66) @ApiProperty() book: number;
+  @IsInt() @Min(1) @Max(150) @ApiProperty() chapter: number;
+  @IsInt() @Min(1) @Max(176) @ApiProperty() verseFrom: number;
+  @IsInt() @Min(1) @Max(176) @ApiProperty() verseTo: number;
+}
+
+export class Holy365SaveQtRequest {
+  @IsArray() @ApiProperty({ type: [String], description: '질문마다 내 답 (질문 순서대로)' }) answers: unknown[];
+  @IsString() @MaxLength(HOLY365_QT_REFLECTION_MAX) @ApiProperty({ description: '내 생각 정리' }) reflection: string;
+}
+
+export class Holy365QtListQuery {
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @ApiProperty({ required: false, description: '이 id 보다 오래된 것 (다음 페이지)' }) before?: number;
+}
+
+export class Holy365QtResponse {
+  @ApiProperty() id: string;
+  @ApiProperty({ description: '요한복음 3:16-21' }) reference: string;
+  @ApiProperty() book: number;
+  @ApiProperty() chapter: number;
+  @ApiProperty() verseFrom: number;
+  @ApiProperty() verseTo: number;
+  @ApiProperty() versionCode: string;
+  @ApiProperty({ description: '[{ verse, text }]' }) verses: { verse: number; text: string }[];
+  @ApiProperty() title: string;
+  @ApiProperty() commentary: string;
+  @ApiProperty({ type: [String] }) questions: string[];
+  @ApiProperty({ type: [String] }) answers: string[];
+  @ApiProperty() reflection: string;
+  @ApiProperty() createdAt: Date;
+  @ApiProperty() updatedAt: Date;
+
+  constructor(row: Holy365QtRow) {
+    this.id = String(row.id);
+    this.reference = passageLabel(row);
+    this.book = row.book;
+    this.chapter = row.chapter;
+    this.verseFrom = row.verseFrom;
+    this.verseTo = row.verseTo;
+    this.versionCode = row.versionCode;
+    this.verses = row.verses;
+    this.title = row.title;
+    this.commentary = row.commentary;
+    this.questions = row.questions;
+    this.answers = row.answers;
+    this.reflection = row.reflection;
+    this.createdAt = row.createdAt;
+    this.updatedAt = row.updatedAt;
+  }
+}
+
+export class Holy365QtSummary {
+  @ApiProperty() id: string;
+  @ApiProperty() reference: string;
+  @ApiProperty() title: string;
+  @ApiProperty({ description: '답이나 생각을 하나라도 썼는지' }) written: boolean;
+  @ApiProperty() createdAt: Date;
+
+  constructor(row: Holy365QtRow) {
+    this.id = String(row.id);
+    this.reference = passageLabel(row);
+    this.title = row.title;
+    this.written = row.answers.some(answer => answer.trim()) || !!row.reflection.trim();
+    this.createdAt = row.createdAt;
+  }
+}
+
+export class Holy365QtListResponse {
+  @ApiProperty({ type: [Holy365QtSummary] }) qts: Holy365QtSummary[];
+}
+
+export class Holy365QtSuggestionResponse {
+  @ApiProperty() book: number;
+  @ApiProperty() chapter: number;
+  @ApiProperty() verseFrom: number;
+  @ApiProperty() verseTo: number;
+  @ApiProperty({ description: '그 장의 절 수' }) verseCount: number;
+}
+
+/** QT — GPT 가 해설 · 묵상 질문을 만들고, 내가 답과 생각을 적어 저장한다. 내 것만 보인다 */
+@RestApiController('/holy365/qts', 'Holy365 QT')
+@Holy365Protected()
+export class Holy365QtController {
+  constructor(private readonly qtUseCase: Holy365QtUseCase) {}
+
+  @RestApiGet(Holy365QtListResponse, { path: '', description: '내 QT 목록 (최근 순, 30개씩)' })
+  async list(@Holy365User() user: Holy365Signature, @Query() query: Holy365QtListQuery) {
+    return { qts: (await this.qtUseCase.list(user.id, query.before)).map(row => new Holy365QtSummary(row)) };
+  }
+
+  @RestApiGet(Holy365QtSuggestionResponse, { path: '/suggestion', description: '다음 QT 본문 추천 — 지난 QT 다음 15절' })
+  suggestion(@Holy365User() user: Holy365Signature) {
+    return this.qtUseCase.suggestion(user.id);
+  }
+
+  @RestApiPost(Holy365QtResponse, { path: '', description: 'QT 만들기 — 본문(개역개정, 30절까지)으로 GPT 가 해설 · 질문 3~4개 생성 (하루 10개)' })
+  async create(@Holy365User() user: Holy365Signature, @Body() request: Holy365CreateQtRequest) {
+    return new Holy365QtResponse(await this.qtUseCase.create(user.id, request));
+  }
+
+  @RestApiGet(Holy365QtResponse, { path: '/:id', description: 'QT 하나' })
+  async get(@Holy365User() user: Holy365Signature, @Param('id', ParseIntPipe) id: number) {
+    return new Holy365QtResponse(await this.qtUseCase.get(user.id, id));
+  }
+
+  @RestApiPut(Holy365QtResponse, { path: '/:id', description: '내 답 · 생각 정리 저장' })
+  async save(@Holy365User() user: Holy365Signature, @Param('id', ParseIntPipe) id: number, @Body() request: Holy365SaveQtRequest) {
+    return new Holy365QtResponse(await this.qtUseCase.save(user.id, id, request));
+  }
+
+  @RestApiDelete(OkResponse, { path: '/:id', description: 'QT 지우기' })
+  async delete(@Holy365User() user: Holy365Signature, @Param('id', ParseIntPipe) id: number) {
+    await this.qtUseCase.delete(user.id, id);
+  }
+}

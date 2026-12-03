@@ -187,4 +187,23 @@ export const HOLY365_SCHEMA_STATEMENTS: string[] = [
     status     VARCHAR(16) NOT NULL DEFAULT 'open',
     created_at TIMESTAMP NOT NULL DEFAULT now()
   )`,
+  // QT — 본문(서버 성경에서 읽은 절)과 GPT 해설 · 묵상 질문, 내가 쓴 답과 생각
+  `CREATE TABLE IF NOT EXISTS holy365_qts (
+    id           SERIAL PRIMARY KEY,
+    user_id      INTEGER NOT NULL,
+    version_code VARCHAR(16) NOT NULL,
+    book         SMALLINT NOT NULL,
+    chapter      SMALLINT NOT NULL,
+    verse_from   SMALLINT NOT NULL,
+    verse_to     SMALLINT NOT NULL,
+    verses       JSONB NOT NULL DEFAULT '[]',
+    title        VARCHAR(100) NOT NULL DEFAULT '',
+    commentary   TEXT NOT NULL,
+    questions    JSONB NOT NULL DEFAULT '[]',
+    answers      JSONB NOT NULL DEFAULT '[]',
+    reflection   TEXT NOT NULL DEFAULT '',
+    created_at   TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at   TIMESTAMP NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_holy365_qts_user ON holy365_qts (user_id, created_at DESC)`,
 ];

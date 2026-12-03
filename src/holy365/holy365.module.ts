@@ -30,6 +30,10 @@ import { Holy365ChurchController, Holy365ProfileController, Holy365SocialControl
 import { Holy365FeedRepository } from '@/holy365/feed/infrastructure/holy365-feed.repository';
 import { Holy365FeedService } from '@/holy365/feed/holy365-feed.service';
 import { Holy365AdminController, Holy365AdminUseCase } from '@/holy365/admin/holy365-admin.controller';
+import { Holy365QtController } from '@/holy365/qt/presentation/holy365-qt.controller';
+import { Holy365QtUseCase } from '@/holy365/qt/application/holy365-qt.usecase';
+import { Holy365QtRepository } from '@/holy365/qt/infrastructure/holy365-qt.repository';
+import { Holy365QtGenerator } from '@/holy365/qt/infrastructure/holy365-qt-generator.service';
 import { Holy365FeedController } from '@/holy365/feed/presentation/holy365-feed.controller';
 
 /** 홀리365 — 성경 온라인 필사 웹서비스 (프론트: holy365-front). API 는 전부 /holy365/* */
@@ -47,6 +51,7 @@ import { Holy365FeedController } from '@/holy365/feed/presentation/holy365-feed.
     Holy365ChurchController,
     Holy365FeedController,
     Holy365AdminController,
+    Holy365QtController,
   ],
   providers: [
     Holy365SchemaBootstrapService,
@@ -71,6 +76,9 @@ import { Holy365FeedController } from '@/holy365/feed/presentation/holy365-feed.
     Holy365FeedRepository,
     Holy365FeedService,
     Holy365AdminUseCase,
+    Holy365QtUseCase,
+    Holy365QtRepository,
+    Holy365QtGenerator,
   ],
 })
 export class Holy365Module {}

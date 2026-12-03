@@ -105,6 +105,16 @@
 - 탈퇴 시 교회 연결과 팔로우를 지운다.
 - 프로필 사진 `POST /holy365/users/me/avatar` (multipart `file`, jpg·png·webp·gif ≤ 10MB) → sharp 로 400×400 WebP, S3 공개 `holy365/avatars/{userId}/`. 이전에 올린 사진은 지운다(소셜 프로필 URL 은 건드리지 않음). `DELETE /holy365/users/me/avatar` 로 지우기.
 
+## QT (2026-12-03, `qt/`)
+
+- 본문을 고르면(권·장·절, 30절까지) 서버가 **개역개정 본문을 DB 에서 읽어** GPT 에 넘기고, GPT 는 제목 · 해설 · 묵상 질문 3~4개만 만든다 (본문을 지어내지 않게).
+- 시스템 프롬프트(`qt/domain/holy365-qt.ts`): 대한예수교장로회(합동) · 총신 개혁주의 — 웨스트민스터 신앙고백, 성경 무오, 하나님 주권, 언약신학, 그리스도 중심 해석. 자유주의 · 번영신학 · 알레고리 남용 배제.
+- 응답은 JSON 검증(`parseQtResult`) — 해설이 없거나 질문이 3개 미만이면 `HOLY365-QT-002`, 저장하지 않음.
+- 내 답(질문마다, 3,000자) · 생각 정리(5,000자)를 `PUT /holy365/qts/:id` 로 저장. 내 QT 만 보인다.
+- 하루 10개까지(`HOLY365-QT-005`), 키가 없으면 `HOLY365-QT-006`. 모델은 `HOLY365_QT_MODEL`(기본 `gpt-5`), 키는 기존 `OPENAI_API_KEY`.
+- 다음 본문 추천 `GET /holy365/qts/suggestion` — 지난 QT 다음 15절(장 끝이면 다음 장, 처음이면 마태복음 1장).
+- 테이블 `holy365_qts` (verses · questions · answers 는 JSONB).
+
 ## API 요약
 
 - 공개: `GET /holy365/community/rankings` · `GET /holy365/community/stats` · `GET /holy365/bible/versions` · `GET /holy365/bible/versions/:code/books` · `GET /holy365/bible/versions/:code/books/:book/chapters/:chapter`
