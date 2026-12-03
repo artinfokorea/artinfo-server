@@ -26,7 +26,7 @@
 
 - 가입·로그인은 소셜로만 (이메일 가입·비밀번호 없음). 처음 로그인하면 자동 가입.
 - 소셜(웹 authorization code): 프론트가 `POST /holy365/auths/sns/:provider/authorize-url {redirectUri, state}` 로 받은 주소로 이동 → 제공자가 `{origin}/{locale}/auth/callback/{provider}?code&state` 로 돌려보냄 → 프론트가 state 확인 후 `POST /holy365/auths/sns {provider, code, redirectUri, state}` → 서버가 client secret 으로 code 교환 · 프로필 조회 · 미가입이면 가입.
-  - `redirectUri` 는 `HOLY365_WEB_ORIGINS` 출처의 `/{locale}/auth/callback/{provider}` 만 허용.
+  - `redirectUri` 는 도메인은 보지 않고 `/{locale}/auth/callback/{provider}` 형식만 확인 (2026-12-03) — 구글이 콘솔에 등록된 리디렉션 URI 로만 code 를 보내므로 출처 확인은 구글에 맡긴다.
 - 토큰 재발급 `POST /holy365/auths/refresh {refreshToken}` — refresh token 은 남은 기간이 7일 미만일 때만 교체(여러 탭 동시 갱신 안전). 로그아웃 `POST /holy365/auths/logout` 은 그 세션만 폐기.
 - 가드: `@Holy365Auth()` (`common/holy365-auth.guard.ts`) — 공용 JWT 키를 쓰는 다른 서비스 토큰은 `svc` 가 달라 막힌다. 공용 `RestApi*` 의 `auth` 옵션은 쓰지 않는다.
 - **개발용 로그인** `POST /holy365/auths/dev` — 로컬 `.env` 에 `HOLY365_DEV_LOGIN=true` 가 있을 때만(기본 차단, 배포 워크플로는 주입하지 않음). 프론트는 `next dev` 에서만 버튼을 보인다.
@@ -43,7 +43,6 @@
 
 | 이름 | 설명 |
 | --- | --- |
-| `HOLY365_WEB_ORIGINS` | 프론트 출처, 쉼표 구분 (기본 `http://localhost:3000`) |
 | `HOLY365_GOOGLE_CLIENT_ID` / `_SECRET` | Google OAuth 웹 클라이언트 |
 | `HOLY365_KAKAO_CLIENT_ID` / `_SECRET` | 카카오 REST API 키 / (사용 시) Client Secret |
 | `HOLY365_NAVER_CLIENT_ID` / `_SECRET` | 네이버 로그인 애플리케이션 |

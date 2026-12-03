@@ -8,7 +8,7 @@ import { appleDisplayName, HOLY365_APPLE_TYPE } from '@/holy365/auth/domain/serv
 import { Holy365Auth } from '@/holy365/auth/domain/entity/holy365-auth.entity';
 import { HOLY365_LOCALE, Holy365User } from '@/holy365/user/domain/entity/holy365-user.entity';
 import { normalizeDisplayName, normalizeEmail } from '@/holy365/auth/domain/service/holy365-credential-policy';
-import { buildAuthorizeUrl, HOLY365_SNS_PROVIDER, isAllowedRedirectUri, isEnabledSnsProvider } from '@/holy365/auth/domain/service/holy365-oauth';
+import { buildAuthorizeUrl, HOLY365_SNS_PROVIDER, isCallbackUri, isEnabledSnsProvider } from '@/holy365/auth/domain/service/holy365-oauth';
 import { Holy365Errors } from '@/holy365/common/holy365.exception';
 import { adminEmailsOf, HOLY365_ROLE, roleOnSignIn } from '@/holy365/user/domain/service/holy365-role';
 
@@ -18,13 +18,6 @@ export interface Holy365LoginResult {
 }
 
 export const HOLY365_DEV_TYPE = 'dev';
-
-export function holy365WebOrigins(): string[] {
-  return (process.env['HOLY365_WEB_ORIGINS'] ?? 'http://localhost:3000')
-    .split(',')
-    .map(origin => origin.trim())
-    .filter(Boolean);
-}
 
 export function localeOf(value: string | undefined): string {
   return value === HOLY365_LOCALE.EN ? HOLY365_LOCALE.EN : HOLY365_LOCALE.KO;
@@ -45,14 +38,14 @@ export class Holy365AuthUseCase {
     if (!isEnabledSnsProvider(provider)) throw Holy365Errors.snsNotConfigured();
     const credentials = this.oauthClient.credentials(provider);
     if (!credentials) throw Holy365Errors.snsNotConfigured();
-    if (!isAllowedRedirectUri(redirectUri, holy365WebOrigins())) throw Holy365Errors.invalidRedirect();
+    if (!isCallbackUri(redirectUri)) throw Holy365Errors.invalidRedirect();
 
     return buildAuthorizeUrl(provider, { clientId: credentials.clientId, redirectUri, state });
   }
 
   async snsLogin(input: { provider: HOLY365_SNS_PROVIDER; code: string; redirectUri: string; state: string; locale?: string }): Promise<Holy365LoginResult> {
     if (!isEnabledSnsProvider(input.provider)) throw Holy365Errors.snsNotConfigured();
-    if (!isAllowedRedirectUri(input.redirectUri, holy365WebOrigins())) throw Holy365Errors.invalidRedirect();
+    if (!isCallbackUri(input.redirectUri)) throw Holy365Errors.invalidRedirect();
 
     const profile = await this.oauthClient.fetchProfile(input.provider, input.code, input.redirectUri, input.state);
 
