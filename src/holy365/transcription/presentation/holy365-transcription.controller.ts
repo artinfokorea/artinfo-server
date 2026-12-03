@@ -1,6 +1,6 @@
 import { Body, Query } from '@nestjs/common';
 import { RestApiController, RestApiGet, RestApiPost } from '@/common/decorator/rest-api';
-import { Holy365Auth, Holy365Signature, Holy365User } from '@/holy365/common/holy365-auth.guard';
+import { Holy365Auth, Holy365Signature, Holy365User, Holy365Protected } from '@/holy365/common/holy365-auth.guard';
 import { Holy365TranscriptionUseCase } from '@/holy365/transcription/application/holy365-transcription.usecase';
 import {
   Holy365BooksProgressResponse,
@@ -15,6 +15,7 @@ import {
 } from '@/holy365/transcription/presentation/dto/holy365-transcription.dto';
 
 @RestApiController('/holy365', 'Holy365 Transcription')
+@Holy365Protected()
 export class Holy365TranscriptionController {
   constructor(private readonly transcriptionUseCase: Holy365TranscriptionUseCase) {}
 

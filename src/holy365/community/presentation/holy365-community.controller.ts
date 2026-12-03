@@ -3,7 +3,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
 import { RestApiController, RestApiGet } from '@/common/decorator/rest-api';
-import { Holy365OptionalUser, Holy365Signature } from '@/holy365/common/holy365-auth.guard';
+import { Holy365OptionalUser, Holy365Signature, Holy365Protected } from '@/holy365/common/holy365-auth.guard';
 import { Holy365CommunityRepository } from '@/holy365/community/infrastructure/holy365-community.repository';
 import { HOLY365_RANKING_PERIODS, Holy365RankingPeriod, periodStart, rankRows } from '@/holy365/community/domain/holy365-period';
 import { kstDateOf } from '@/holy365/common/holy365-kst';
@@ -59,6 +59,7 @@ class Holy365CommunityStatsResponse {
 }
 
 @RestApiController('/holy365/community', 'Holy365 Community')
+@Holy365Protected()
 export class Holy365CommunityController {
   constructor(private readonly communityRepository: Holy365CommunityRepository) {}
 

@@ -1,4 +1,5 @@
 import { Param, ParseIntPipe, Query } from '@nestjs/common';
+import { Holy365Protected } from '@/holy365/common/holy365-auth.guard';
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
@@ -38,6 +39,7 @@ class Holy365BibleSearchResponse {
 }
 
 @RestApiController('/holy365/bible', 'Holy365 Bible')
+@Holy365Protected()
 export class Holy365BibleController {
   constructor(private readonly bibleRepository: Holy365BibleRepository) {}
 

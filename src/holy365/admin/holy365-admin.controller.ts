@@ -2,7 +2,7 @@ import { Body, Injectable, Param, ParseIntPipe } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsIn } from 'class-validator';
 import { RestApiController, RestApiGet, RestApiPut } from '@/common/decorator/rest-api';
-import { Holy365Auth, Holy365Signature, Holy365User } from '@/holy365/common/holy365-auth.guard';
+import { Holy365Auth, Holy365Signature, Holy365User, Holy365Protected } from '@/holy365/common/holy365-auth.guard';
 import { Holy365Errors } from '@/holy365/common/holy365.exception';
 import { Holy365UserRepository } from '@/holy365/user/infrastructure/holy365-user.repository';
 import { Holy365UserResponse } from '@/holy365/user/presentation/dto/holy365-user.dto';
@@ -55,6 +55,7 @@ export class Holy365AdminUseCase {
 }
 
 @RestApiController('/holy365/admin', 'Holy365 Admin')
+@Holy365Protected()
 export class Holy365AdminController {
   constructor(private readonly adminUseCase: Holy365AdminUseCase) {}
 

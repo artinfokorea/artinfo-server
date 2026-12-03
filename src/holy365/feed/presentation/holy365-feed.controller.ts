@@ -6,7 +6,7 @@ import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, Matches, Max,
 import { RestApiController, RestApiDelete, RestApiGet, RestApiPost } from '@/common/decorator/rest-api';
 import { OkResponse } from '@/common/response/ok.response';
 import { UploadFile } from '@/common/type/type';
-import { Holy365Auth, Holy365OptionalUser, Holy365Signature, Holy365User } from '@/holy365/common/holy365-auth.guard';
+import { Holy365Auth, Holy365OptionalUser, Holy365Signature, Holy365User, Holy365Protected } from '@/holy365/common/holy365-auth.guard';
 import { Holy365FeedService } from '@/holy365/feed/holy365-feed.service';
 import { HOLY365_ASPECTS, Holy365Aspect, HOLY365_POST_MAX_IMAGES, HOLY365_POST_MAX_PASSAGES } from '@/holy365/feed/domain/holy365-post-policy';
 import { HOLY365_AVATAR_MAX_BYTES } from '@/holy365/user/domain/service/holy365-avatar-policy';
@@ -118,6 +118,7 @@ class Holy365FeedResponse {
 
 /** 피드 — 글 · 사진(1:1 / 4:5, 최대 10장) · 성경 구절 */
 @RestApiController('/holy365/feed', 'Holy365 Feed')
+@Holy365Protected()
 export class Holy365FeedController {
   constructor(private readonly feedService: Holy365FeedService) {}
 

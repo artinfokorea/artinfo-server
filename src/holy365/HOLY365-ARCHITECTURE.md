@@ -34,6 +34,8 @@
   - 처음 소셜 로그인하면 계정은 `pending` 으로 만들어지고 `HOLY365-AUTH-013`(403) 으로 거절된다. 관리자가 승인해야 토큰을 받는다.
   - `HOLY365_ADMIN_EMAILS` 의 이메일로 로그인하면 자동으로 `admin` (첫 관리자를 만드는 방법). 개발용 로그인 계정은 `admin`.
   - access token 에 `role` 이 담긴다 — 가드 · OptionalUser 는 승인된 role 이 없으면(옛 토큰 포함) 비로그인으로 본다. refresh 는 DB 의 role 을 다시 확인한다.
+  - **잠금** — 로그인 API(`/holy365/auths/*`) 말고는 모든 컨트롤러에 `@Holy365Protected()`(클래스 가드). 로그인하지 않으면 본문·피드·랭킹·프로필 무엇도 못 본다 (`common/holy365-lockdown.spec.ts` 가 지킨다).
+  - 로그인은 구글만 (`HOLY365_ENABLED_SNS`) — 카카오·네이버·애플은 키가 있어도 `HOLY365-AUTH-007`.
   - 관리자 API `GET /holy365/admin/users` · `PUT /holy365/admin/users/:id/role {role}` — 매번 DB 에서 admin 인지 확인, 내 역할은 못 바꾼다. 승인 해제(pending) 시 세션도 지운다.
 - 탈퇴 `DELETE /holy365/users/me` — 계정 익명화 + 세션·필사 기록 삭제(재가입 가능).
 

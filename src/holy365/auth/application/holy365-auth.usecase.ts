@@ -8,7 +8,7 @@ import { appleDisplayName, HOLY365_APPLE_TYPE } from '@/holy365/auth/domain/serv
 import { Holy365Auth } from '@/holy365/auth/domain/entity/holy365-auth.entity';
 import { HOLY365_LOCALE, Holy365User } from '@/holy365/user/domain/entity/holy365-user.entity';
 import { normalizeDisplayName, normalizeEmail } from '@/holy365/auth/domain/service/holy365-credential-policy';
-import { buildAuthorizeUrl, HOLY365_SNS_PROVIDER, isAllowedRedirectUri } from '@/holy365/auth/domain/service/holy365-oauth';
+import { buildAuthorizeUrl, HOLY365_SNS_PROVIDER, isAllowedRedirectUri, isEnabledSnsProvider } from '@/holy365/auth/domain/service/holy365-oauth';
 import { Holy365Errors } from '@/holy365/common/holy365.exception';
 import { adminEmailsOf, HOLY365_ROLE, roleOnSignIn } from '@/holy365/user/domain/service/holy365-role';
 
@@ -42,6 +42,7 @@ export class Holy365AuthUseCase {
   ) {}
 
   authorizeUrl(provider: HOLY365_SNS_PROVIDER, redirectUri: string, state: string): string {
+    if (!isEnabledSnsProvider(provider)) throw Holy365Errors.snsNotConfigured();
     const credentials = this.oauthClient.credentials(provider);
     if (!credentials) throw Holy365Errors.snsNotConfigured();
     if (!isAllowedRedirectUri(redirectUri, holy365WebOrigins())) throw Holy365Errors.invalidRedirect();
@@ -50,6 +51,7 @@ export class Holy365AuthUseCase {
   }
 
   async snsLogin(input: { provider: HOLY365_SNS_PROVIDER; code: string; redirectUri: string; state: string; locale?: string }): Promise<Holy365LoginResult> {
+    if (!isEnabledSnsProvider(input.provider)) throw Holy365Errors.snsNotConfigured();
     if (!isAllowedRedirectUri(input.redirectUri, holy365WebOrigins())) throw Holy365Errors.invalidRedirect();
 
     const profile = await this.oauthClient.fetchProfile(input.provider, input.code, input.redirectUri, input.state);
@@ -71,6 +73,8 @@ export class Holy365AuthUseCase {
 
   /** iOS 앱 애플 로그인 — 앱이 받은 identity token 을 검증하고, 처음이면 가입 (이름은 첫 로그인 때만 앱이 보내 준다) */
   async appleLogin(input: { identityToken: string; givenName?: string; familyName?: string; locale?: string }): Promise<Holy365LoginResult> {
+    // 로그인은 구글만 — 애플 로그인은 막는다 (iOS 앱은 구글 로그인을 쓴다)
+    if (!isEnabledSnsProvider(HOLY365_APPLE_TYPE)) throw Holy365Errors.snsNotConfigured();
     const apple = await this.appleVerifier.verify(input.identityToken).catch(() => null);
     if (!apple) throw Holy365Errors.snsFailed();
 

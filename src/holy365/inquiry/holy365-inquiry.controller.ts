@@ -5,7 +5,7 @@ import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import { DataSource } from 'typeorm';
 import { RestApiController, RestApiPost } from '@/common/decorator/rest-api';
 import { OkResponse } from '@/common/response/ok.response';
-import { Holy365OptionalUser, Holy365Signature } from '@/holy365/common/holy365-auth.guard';
+import { Holy365OptionalUser, Holy365Signature, Holy365Protected } from '@/holy365/common/holy365-auth.guard';
 import { Holy365Errors } from '@/holy365/common/holy365.exception';
 import {
   HOLY365_INQUIRY_CATEGORIES,
@@ -55,6 +55,7 @@ export class Holy365InquiryRepository {
 
 /** 문의하기 — 앱·웹에서 보낸 문의를 저장한다 (로그인은 선택). 운영자는 holy365_inquiries 에서 확인 */
 @RestApiController('/holy365/inquiries', 'Holy365 Inquiry')
+@Holy365Protected()
 export class Holy365InquiryController {
   constructor(private readonly inquiryRepository: Holy365InquiryRepository) {}
 

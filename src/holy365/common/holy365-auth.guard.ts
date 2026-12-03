@@ -43,6 +43,14 @@ export function Holy365Auth(): MethodDecorator {
   return applyDecorators(UseGuards(Holy365AuthGuard), ApiBearerAuth());
 }
 
+/**
+ * 컨트롤러 전체를 잠근다 — 홀리365 는 승인된 사람만 쓰는 서비스라, 로그인 API 말고는 모든 컨트롤러에 건다.
+ * (로그인하지 않으면 성경 본문 · 피드 · 랭킹 · 프로필 무엇도 볼 수 없다)
+ */
+export function Holy365Protected(): ClassDecorator {
+  return applyDecorators(UseGuards(Holy365AuthGuard), ApiBearerAuth());
+}
+
 export const Holy365User = createParamDecorator((_: unknown, ctx: ExecutionContext): Holy365Signature => ctx.switchToHttp().getRequest().holy365User);
 
 /** 로그인은 선택 — 유효한 홀리365 토큰이 있으면 사용자, 없거나 틀리면 null (공개 화면에서 "내 순위" 같은 것에 쓴다) */

@@ -1,4 +1,4 @@
-import { buildAuthorizeUrl, HOLY365_SNS_PROVIDER, isAllowedRedirectUri } from '@/holy365/auth/domain/service/holy365-oauth';
+import { buildAuthorizeUrl, HOLY365_SNS_PROVIDER, isAllowedRedirectUri, isEnabledSnsProvider } from '@/holy365/auth/domain/service/holy365-oauth';
 
 describe('buildAuthorizeUrl — 제공자 로그인 화면 주소', () => {
   const params = { clientId: 'cid', redirectUri: 'http://localhost:3000/ko/auth/callback/google', state: 'st8' };
@@ -40,5 +40,14 @@ describe('isAllowedRedirectUri — 허용한 출처의 콜백만', () => {
     expect(isAllowedRedirectUri('https://evil.com/ko/auth/callback/naver', allowed)).toBe(false);
     expect(isAllowedRedirectUri('https://holy365.kr/ko/other', allowed)).toBe(false);
     expect(isAllowedRedirectUri('not a url', allowed)).toBe(false);
+  });
+});
+
+describe('isEnabledSnsProvider — 로그인은 구글만', () => {
+  it('google 만 된다', () => {
+    expect(isEnabledSnsProvider('google')).toBe(true);
+    expect(isEnabledSnsProvider('kakao')).toBe(false);
+    expect(isEnabledSnsProvider('naver')).toBe(false);
+    expect(isEnabledSnsProvider('apple')).toBe(false);
   });
 });
