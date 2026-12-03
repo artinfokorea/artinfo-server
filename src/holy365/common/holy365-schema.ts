@@ -114,6 +114,10 @@ export const HOLY365_SCHEMA_STATEMENTS: string[] = [
   `ALTER TABLE holy365_users ADD COLUMN IF NOT EXISTS profile_public BOOLEAN NOT NULL DEFAULT true`,
   // 역할 — pending(승인 대기) · user(승인됨) · admin. 승인된 사람만 로그인된다 (holy365-role.ts)
   `ALTER TABLE holy365_users ADD COLUMN IF NOT EXISTS role VARCHAR(16) NOT NULL DEFAULT 'pending'`,
+  // 아이디 · 비밀번호 로그인 (sns_type = 'local') — 비밀번호는 bcrypt 해시만
+  `ALTER TABLE holy365_users ADD COLUMN IF NOT EXISTS login_id VARCHAR(30)`,
+  `ALTER TABLE holy365_users ADD COLUMN IF NOT EXISTS password_hash VARCHAR(100)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uidx_holy365_users_login_id ON holy365_users (login_id) WHERE login_id IS NOT NULL`,
   `CREATE INDEX IF NOT EXISTS idx_holy365_users_church ON holy365_users (church_id)`,
   // 팔로우
   `CREATE TABLE IF NOT EXISTS holy365_follows (

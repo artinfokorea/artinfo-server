@@ -10,6 +10,8 @@ import { HOLY365_LOCALE, Holy365User } from '@/holy365/user/domain/entity/holy36
 import { normalizeDisplayName, normalizeEmail } from '@/holy365/auth/domain/service/holy365-credential-policy';
 import { buildAuthorizeUrl, HOLY365_SNS_PROVIDER, isCallbackUri, isEnabledSnsProvider } from '@/holy365/auth/domain/service/holy365-oauth';
 import { Holy365Errors } from '@/holy365/common/holy365.exception';
+import * as bcrypt from 'bcrypt';
+import { Holy365LoginThrottle, normalizeLoginId } from '@/holy365/auth/domain/service/holy365-password-login';
 import { adminEmailsOf, HOLY365_ROLE, roleOnSignIn } from '@/holy365/user/domain/service/holy365-role';
 
 export interface Holy365LoginResult {
@@ -26,6 +28,8 @@ export function localeOf(value: string | undefined): string {
 /** 가입·로그인은 소셜(구글·카카오·네이버)로만 — 처음 로그인하면 자동 가입(승인 대기), 관리자가 승인해야 로그인된다 */
 @Injectable()
 export class Holy365AuthUseCase {
+  private readonly throttle = new Holy365LoginThrottle();
+
   constructor(
     private readonly userRepository: Holy365UserRepository,
     private readonly tokenService: Holy365TokenService,
@@ -141,6 +145,24 @@ export class Holy365AuthUseCase {
     }
 
     return { user, auth: await this.tokenService.issue(user) };
+  }
+
+  /** 아이디 · 비밀번호 로그인 — 같은 아이디로 5번 틀리면 15분 잠금. 승인 규칙은 소셜 로그인과 같다 */
+  async passwordLogin(input: { loginId: string; password: string }, now: number = Date.now()): Promise<Holy365LoginResult> {
+    const loginId = normalizeLoginId(input.loginId);
+    if (!loginId) throw Holy365Errors.invalidCredentials();
+    if (this.throttle.isLocked(loginId, now)) throw Holy365Errors.tooManyLoginAttempts();
+
+    const user = await this.userRepository.findByLoginIdWithPassword(loginId);
+    const ok = !!user?.passwordHash && (await bcrypt.compare(input.password, user.passwordHash));
+    if (!user || !ok) {
+      this.throttle.fail(loginId, now);
+      throw Holy365Errors.invalidCredentials();
+    }
+    this.throttle.succeed(loginId);
+    delete (user as Partial<Holy365User>).passwordHash;
+
+    return this.signIn(user);
   }
 
   refresh(refreshToken: string): Promise<Holy365Auth> {

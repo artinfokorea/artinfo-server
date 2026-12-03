@@ -18,6 +18,9 @@ export const Holy365Errors = {
   adminOnly: () => new Holy365Exception('HOLY365-AUTH-014', '관리자만 할 수 있습니다.', HttpStatus.FORBIDDEN),
   invalidRole: () => new Holy365Exception('HOLY365-AUTH-015', '역할은 pending · user · admin 중 하나입니다.', HttpStatus.BAD_REQUEST),
   cannotChangeOwnRole: () => new Holy365Exception('HOLY365-AUTH-016', '내 역할은 바꿀 수 없습니다.', HttpStatus.BAD_REQUEST),
+  invalidCredentials: () => new Holy365Exception('HOLY365-AUTH-017', '아이디 또는 비밀번호가 맞지 않습니다.', HttpStatus.UNAUTHORIZED),
+  tooManyLoginAttempts: () =>
+    new Holy365Exception('HOLY365-AUTH-018', '로그인을 여러 번 실패했습니다. 15분 뒤에 다시 시도해 주세요.', HttpStatus.TOO_MANY_REQUESTS),
   devLoginDisabled: () => new Holy365Exception('HOLY365-AUTH-012', '개발용 로그인이 꺼져 있습니다.', HttpStatus.FORBIDDEN),
   profilePrivate: () => new Holy365Exception('HOLY365-SOCIAL-001', '비공개 프로필입니다.', HttpStatus.FORBIDDEN),
   cannotFollowSelf: () => new Holy365Exception('HOLY365-SOCIAL-002', '자기 자신은 팔로우할 수 없습니다.', HttpStatus.BAD_REQUEST),

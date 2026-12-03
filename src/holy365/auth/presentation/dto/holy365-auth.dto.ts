@@ -5,6 +5,18 @@ import { Holy365Auth } from '@/holy365/auth/domain/entity/holy365-auth.entity';
 import { Holy365User } from '@/holy365/user/domain/entity/holy365-user.entity';
 import { Holy365UserResponse } from '@/holy365/user/presentation/dto/holy365-user.dto';
 
+export class Holy365PasswordLoginRequest {
+  @IsString()
+  @MaxLength(30)
+  @ApiProperty({ example: 'holy365' })
+  loginId: string;
+
+  @IsString()
+  @MaxLength(100)
+  @ApiProperty()
+  password: string;
+}
+
 export class Holy365DevLoginRequest {
   @IsOptional()
   @IsIn(['ko', 'en'])
