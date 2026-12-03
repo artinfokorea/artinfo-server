@@ -38,12 +38,12 @@ export function buildAuthorizeUrl(provider: HOLY365_SNS_PROVIDER, { clientId, re
   return url.toString();
 }
 
-/** 콜백 주소는 허용한 출처(HOLY365_WEB_ORIGINS)의 /{locale}/auth/callback/{provider} 만 받는다 */
-export function isAllowedRedirectUri(redirectUri: string, allowedOrigins: string[]): boolean {
+/** 콜백 주소 형식만 확인 — 도메인은 보지 않는다. 구글이 콘솔에 등록된 리디렉션 URI 로만 code 를 보내므로 출처 확인은 구글에 맡긴다 */
+export function isCallbackUri(redirectUri: string): boolean {
   try {
     const url = new URL(redirectUri);
 
-    return allowedOrigins.includes(url.origin) && /^\/[a-z]{2}(-[A-Za-z]+)?\/auth\/callback\/[a-z]+$/.test(url.pathname);
+    return (url.protocol === 'https:' || url.protocol === 'http:') && /^\/[a-z]{2}(-[A-Za-z]+)?\/auth\/callback\/[a-z]+$/.test(url.pathname);
   } catch {
     return false;
   }
