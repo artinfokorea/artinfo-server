@@ -7,6 +7,7 @@ import { Holy365Auth } from '@/holy365/auth/domain/entity/holy365-auth.entity';
 import { Holy365User } from '@/holy365/user/domain/entity/holy365-user.entity';
 import { HOLY365_TOKEN_SERVICE } from '@/holy365/common/holy365-auth.guard';
 import { Holy365Errors } from '@/holy365/common/holy365.exception';
+import { canSignIn } from '@/holy365/user/domain/service/holy365-role';
 
 const ACCESS_TOKEN_SECONDS = 60 * 60; // 1시간
 const REFRESH_TOKEN_SECONDS = 60 * 24 * 60 * 60; // 60일
@@ -18,6 +19,7 @@ export class Holy365TokenService {
   constructor(@InjectRepository(Holy365Auth) private readonly repository: Repository<Holy365Auth>) {}
 
   async issue(user: Holy365User): Promise<Holy365Auth> {
+    if (!canSignIn(user.role)) throw Holy365Errors.pendingApproval();
     return this.repository.save({ userId: user.id, ...this.signAccess(user), ...this.signRefresh() });
   }
 
@@ -33,6 +35,11 @@ export class Holy365TokenService {
 
     const user = await loadUser(auth.userId);
     if (!user) throw Holy365Errors.invalidRefresh();
+    // 승인이 해제된 사람은 다시 로그인하지 못하게 세션을 지운다
+    if (!canSignIn(user.role)) {
+      await this.repository.delete({ id: auth.id });
+      throw Holy365Errors.pendingApproval();
+    }
 
     const rotate = auth.refreshTokenExpiresIn.getTime() - Date.now() < REFRESH_ROTATE_SECONDS * 1000;
     Object.assign(auth, this.signAccess(user), rotate ? this.signRefresh() : {});
@@ -45,7 +52,9 @@ export class Holy365TokenService {
   }
 
   private signAccess(user: Holy365User) {
-    const accessToken = jwt.sign({ id: user.id, name: user.name, svc: HOLY365_TOKEN_SERVICE }, this.key(), { expiresIn: ACCESS_TOKEN_SECONDS });
+    const accessToken = jwt.sign({ id: user.id, name: user.name, role: user.role, svc: HOLY365_TOKEN_SERVICE }, this.key(), {
+      expiresIn: ACCESS_TOKEN_SECONDS,
+    });
 
     return { accessToken, accessTokenExpiresIn: new Date(Date.now() + ACCESS_TOKEN_SECONDS * 1000) };
   }

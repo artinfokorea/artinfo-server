@@ -30,6 +30,11 @@
 - 토큰 재발급 `POST /holy365/auths/refresh {refreshToken}` — refresh token 은 남은 기간이 7일 미만일 때만 교체(여러 탭 동시 갱신 안전). 로그아웃 `POST /holy365/auths/logout` 은 그 세션만 폐기.
 - 가드: `@Holy365Auth()` (`common/holy365-auth.guard.ts`) — 공용 JWT 키를 쓰는 다른 서비스 토큰은 `svc` 가 달라 막힌다. 공용 `RestApi*` 의 `auth` 옵션은 쓰지 않는다.
 - **개발용 로그인** `POST /holy365/auths/dev` — 로컬 `.env` 에 `HOLY365_DEV_LOGIN=true` 가 있을 때만(기본 차단, 배포 워크플로는 주입하지 않음). 프론트는 `next dev` 에서만 버튼을 보인다.
+- **승인제 (2026-12-03)** — `holy365_users.role` = `pending`(승인 대기) · `user`(승인) · `admin` (`user/domain/service/holy365-role.ts`).
+  - 처음 소셜 로그인하면 계정은 `pending` 으로 만들어지고 `HOLY365-AUTH-013`(403) 으로 거절된다. 관리자가 승인해야 토큰을 받는다.
+  - `HOLY365_ADMIN_EMAILS` 의 이메일로 로그인하면 자동으로 `admin` (첫 관리자를 만드는 방법). 개발용 로그인 계정은 `admin`.
+  - access token 에 `role` 이 담긴다 — 가드 · OptionalUser 는 승인된 role 이 없으면(옛 토큰 포함) 비로그인으로 본다. refresh 는 DB 의 role 을 다시 확인한다.
+  - 관리자 API `GET /holy365/admin/users` · `PUT /holy365/admin/users/:id/role {role}` — 매번 DB 에서 admin 인지 확인, 내 역할은 못 바꾼다. 승인 해제(pending) 시 세션도 지운다.
 - 탈퇴 `DELETE /holy365/users/me` — 계정 익명화 + 세션·필사 기록 삭제(재가입 가능).
 
 ## 환경변수
@@ -40,6 +45,7 @@
 | `HOLY365_GOOGLE_CLIENT_ID` / `_SECRET` | Google OAuth 웹 클라이언트 |
 | `HOLY365_KAKAO_CLIENT_ID` / `_SECRET` | 카카오 REST API 키 / (사용 시) Client Secret |
 | `HOLY365_NAVER_CLIENT_ID` / `_SECRET` | 네이버 로그인 애플리케이션 |
+| `HOLY365_ADMIN_EMAILS` | 관리자 이메일, 쉼표 구분 — 이 이메일로 로그인하면 자동 admin |
 
 설정이 없는 제공자는 `HOLY365-AUTH-007`(503) — 프론트는 "준비 중" 으로 안내한다. 각 콘솔에 Redirect URI `https://{도메인}/ko/auth/callback/{provider}` 와 `/en/...` 를 둘 다 등록할 것.
 

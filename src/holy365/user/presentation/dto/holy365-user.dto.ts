@@ -30,6 +30,9 @@ export class Holy365UserResponse {
   @ApiProperty({ description: '진행 상황 공개 여부' })
   profilePublic: boolean;
 
+  @ApiProperty({ enum: ['pending', 'user', 'admin'], description: '역할 — 승인된 사람(user · admin)만 로그인된다' })
+  role: string;
+
   constructor(user: Holy365User, church: Holy365UserResponse['church'] = null) {
     this.id = String(user.id);
     this.name = user.name;
@@ -40,6 +43,7 @@ export class Holy365UserResponse {
     this.createdAt = user.createdAt;
     this.church = church;
     this.profilePublic = user.profilePublic;
+    this.role = user.role;
   }
 }
 

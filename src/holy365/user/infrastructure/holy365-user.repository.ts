@@ -11,6 +11,8 @@ export interface Holy365UserCreator {
   snsId: string;
   iconImageUrl: string | null;
   locale: string;
+  /** 없으면 pending */
+  role?: string;
 }
 
 @Injectable()
@@ -38,8 +40,24 @@ export class Holy365UserRepository {
     return this.repository.findOneBy({ snsType, snsId });
   }
 
-  async update(id: number, patch: Partial<Pick<Holy365User, 'name' | 'locale' | 'churchId' | 'profilePublic' | 'iconImageUrl'>>): Promise<void> {
+  /** 관리자 화면 — 승인 대기부터, 그다음 최근 가입 순 (탈퇴한 계정은 뺀다) */
+  listForAdmin(): Promise<Holy365User[]> {
+    return this.repository
+      .createQueryBuilder('u')
+      .where('u.deleted_at IS NULL')
+      .orderBy("CASE WHEN u.role = 'pending' THEN 0 ELSE 1 END", 'ASC')
+      .addOrderBy('u.created_at', 'DESC')
+      .limit(500)
+      .getMany();
+  }
+
+  async update(id: number, patch: Partial<Pick<Holy365User, 'name' | 'locale' | 'churchId' | 'profilePublic' | 'iconImageUrl' | 'role'>>): Promise<void> {
     await this.repository.update({ id }, patch);
+  }
+
+  /** 이 사람의 로그인 세션(refresh token)을 모두 지운다 */
+  async revokeSessions(id: number): Promise<void> {
+    await this.repository.manager.query(`DELETE FROM holy365_auths WHERE user_id = $1`, [id]);
   }
 
   /** 탈퇴 — 계정 익명화(같은 이메일·소셜로 재가입 가능) + 세션·필사 기록 삭제를 한 트랜잭션으로 */
