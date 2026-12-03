@@ -1,5 +1,5 @@
 import { RestApiController, RestApiPost, RestApiPut } from '@/common/decorator/rest-api';
-import { Body } from '@nestjs/common';
+import { Body, Headers } from '@nestjs/common';
 import { OnchurchSignupUseCase } from '@/onchurch/auth/application/usecase/onchurch-signup.usecase';
 import { OnchurchSignupWithChurchUseCase } from '@/onchurch/auth/application/usecase/onchurch-signup-with-church.usecase';
 import { OnchurchCheckLoginIdUseCase } from '@/onchurch/auth/application/usecase/onchurch-check-login-id.usecase';
@@ -28,6 +28,12 @@ import { OnchurchCheckLoginIdResponse } from '@/onchurch/auth/presentation/dto/r
 import { OkResponse } from '@/common/response/ok.response';
 import { OnchurchWithdrawUseCase } from '@/onchurch/auth/application/usecase/onchurch-withdraw.usecase';
 import { OnchurchWithdrawRequest } from '@/onchurch/auth/presentation/dto/request/onchurch-withdraw.request';
+import { OnchurchHandoffUseCase } from '@/onchurch/auth/application/usecase/onchurch-handoff.usecase';
+import { OnchurchIssueHandoffRequest, OnchurchRedeemHandoffRequest } from '@/onchurch/auth/presentation/dto/request/onchurch-handoff.request';
+import { OnchurchHandoffResponse } from '@/onchurch/auth/presentation/dto/response/onchurch-handoff.response';
+import { OnchurchLogoutUseCase } from '@/onchurch/auth/application/usecase/onchurch-logout.usecase';
+import { OnchurchLogoutRequest, OnchurchPeerLogoutRequest } from '@/onchurch/auth/presentation/dto/request/onchurch-logout.request';
+import { OnchurchLogoutResponse, OnchurchPeerLogoutResponse } from '@/onchurch/auth/presentation/dto/response/onchurch-logout.response';
 import { AuthSignature } from '@/common/decorator/AuthSignature';
 import { UserSignature } from '@/common/type/type';
 import { USER_TYPE } from '@/user/entity/user.entity';
@@ -46,6 +52,8 @@ export class OnchurchAuthController {
     private readonly resetPasswordUseCase: OnchurchResetPasswordUseCase,
     private readonly appLoginUseCase: OnchurchAppLoginUseCase,
     private readonly withdrawUseCase: OnchurchWithdrawUseCase,
+    private readonly handoffUseCase: OnchurchHandoffUseCase,
+    private readonly logoutUseCase: OnchurchLogoutUseCase,
   ) {}
 
   @RestApiPost(OnchurchSendVerificationResponse, { path: '/verifications/mobile', description: '온처치 휴대폰 인증번호 발송' })
@@ -123,9 +131,37 @@ export class OnchurchAuthController {
     return new OkResponse();
   }
 
+  @RestApiPost(OnchurchHandoffResponse, {
+    path: '/handoffs',
+    description: '온처치 관리자 페이지 ↔ 교회 자체 도메인 로그인 연결 코드 발급 (60초, 1회용)',
+    auth: [USER_TYPE.CLIENT],
+  })
+  async issueHandoff(@AuthSignature() signature: UserSignature, @Body() request: OnchurchIssueHandoffRequest, @Headers('origin') origin: string | undefined) {
+    const { churchSlug, target, challenge, refreshToken } = request;
+
+    return new OnchurchHandoffResponse(await this.handoffUseCase.issue({ userId: signature.id, churchSlug, target, challenge, refreshToken, origin }));
+  }
+
+  @RestApiPost(OnchurchAuthTokensResponse, { path: '/handoffs/redeem', description: '온처치 로그인 연결 코드로 로그인' })
+  async redeemHandoff(@Body() request: OnchurchRedeemHandoffRequest, @Headers('origin') origin: string | undefined) {
+    const auth = await this.handoffUseCase.redeem({ code: request.code, verifier: request.verifier, origin });
+
+    return new OnchurchAuthTokensResponse(auth);
+  }
+
+  @RestApiPost(OnchurchLogoutResponse, { path: '/logout', description: '온처치 로그아웃 (이 세션만)' })
+  async logout(@Body() request: OnchurchLogoutRequest) {
+    return new OnchurchLogoutResponse(await this.logoutUseCase.logout(request.refreshToken));
+  }
+
+  @RestApiPost(OnchurchPeerLogoutResponse, { path: '/logout/peer', description: '온처치 다른 도메인에 남은 같은 계정 로그아웃' })
+  async logoutPeer(@Body() request: OnchurchPeerLogoutRequest) {
+    return new OnchurchPeerLogoutResponse(await this.logoutUseCase.logoutPeer(request.ticket, request.refreshToken));
+  }
+
   @RestApiPost(OnchurchAuthTokensResponse, { path: '/refresh', description: '온처치 토큰 재발급' })
   async refreshTokens(@Body() request: OnchurchRefreshTokensRequest) {
-    const auth = await this.refreshTokensUseCase.execute(request.accessToken, request.refreshToken);
+    const auth = await this.refreshTokensUseCase.execute(request.refreshToken);
 
     return new OnchurchAuthTokensResponse(auth);
   }
