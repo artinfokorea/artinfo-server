@@ -8,8 +8,9 @@ import { appleDisplayName, HOLY365_APPLE_TYPE } from '@/holy365/auth/domain/serv
 import { Holy365Auth } from '@/holy365/auth/domain/entity/holy365-auth.entity';
 import { HOLY365_LOCALE, Holy365User } from '@/holy365/user/domain/entity/holy365-user.entity';
 import { normalizeDisplayName, normalizeEmail } from '@/holy365/auth/domain/service/holy365-credential-policy';
-import { buildAuthorizeUrl, HOLY365_SNS_PROVIDER, isAllowedRedirectUri } from '@/holy365/auth/domain/service/holy365-oauth';
+import { buildAuthorizeUrl, HOLY365_SNS_PROVIDER, isAllowedRedirectUri, isEnabledSnsProvider } from '@/holy365/auth/domain/service/holy365-oauth';
 import { Holy365Errors } from '@/holy365/common/holy365.exception';
+import { adminEmailsOf, HOLY365_ROLE, roleOnSignIn } from '@/holy365/user/domain/service/holy365-role';
 
 export interface Holy365LoginResult {
   user: Holy365User;
@@ -29,7 +30,7 @@ export function localeOf(value: string | undefined): string {
   return value === HOLY365_LOCALE.EN ? HOLY365_LOCALE.EN : HOLY365_LOCALE.KO;
 }
 
-/** 가입·로그인은 소셜(구글·카카오·네이버)로만 — 처음 로그인하면 자동 가입 */
+/** 가입·로그인은 소셜(구글·카카오·네이버)로만 — 처음 로그인하면 자동 가입(승인 대기), 관리자가 승인해야 로그인된다 */
 @Injectable()
 export class Holy365AuthUseCase {
   constructor(
@@ -41,6 +42,7 @@ export class Holy365AuthUseCase {
   ) {}
 
   authorizeUrl(provider: HOLY365_SNS_PROVIDER, redirectUri: string, state: string): string {
+    if (!isEnabledSnsProvider(provider)) throw Holy365Errors.snsNotConfigured();
     const credentials = this.oauthClient.credentials(provider);
     if (!credentials) throw Holy365Errors.snsNotConfigured();
     if (!isAllowedRedirectUri(redirectUri, holy365WebOrigins())) throw Holy365Errors.invalidRedirect();
@@ -49,6 +51,7 @@ export class Holy365AuthUseCase {
   }
 
   async snsLogin(input: { provider: HOLY365_SNS_PROVIDER; code: string; redirectUri: string; state: string; locale?: string }): Promise<Holy365LoginResult> {
+    if (!isEnabledSnsProvider(input.provider)) throw Holy365Errors.snsNotConfigured();
     if (!isAllowedRedirectUri(input.redirectUri, holy365WebOrigins())) throw Holy365Errors.invalidRedirect();
 
     const profile = await this.oauthClient.fetchProfile(input.provider, input.code, input.redirectUri, input.state);
@@ -65,11 +68,13 @@ export class Holy365AuthUseCase {
       });
     }
 
-    return { user, auth: await this.tokenService.issue(user) };
+    return this.signIn(user);
   }
 
   /** iOS 앱 애플 로그인 — 앱이 받은 identity token 을 검증하고, 처음이면 가입 (이름은 첫 로그인 때만 앱이 보내 준다) */
   async appleLogin(input: { identityToken: string; givenName?: string; familyName?: string; locale?: string }): Promise<Holy365LoginResult> {
+    // 로그인은 구글만 — 애플 로그인은 막는다 (iOS 앱은 구글 로그인을 쓴다)
+    if (!isEnabledSnsProvider(HOLY365_APPLE_TYPE)) throw Holy365Errors.snsNotConfigured();
     const apple = await this.appleVerifier.verify(input.identityToken).catch(() => null);
     if (!apple) throw Holy365Errors.snsFailed();
 
@@ -85,7 +90,7 @@ export class Holy365AuthUseCase {
       });
     }
 
-    return { user, auth: await this.tokenService.issue(user) };
+    return this.signIn(user);
   }
 
   /** iOS 앱 구글 로그인 — 앱이 받은 ID 토큰을 검증. 구글 사용자 ID 가 웹과 같아서 웹에서 구글로 가입한 계정으로 그대로 들어온다 */
@@ -105,7 +110,7 @@ export class Holy365AuthUseCase {
       });
     }
 
-    return { user, auth: await this.tokenService.issue(user) };
+    return this.signIn(user);
   }
 
   /**
@@ -124,7 +129,22 @@ export class Holy365AuthUseCase {
         snsId: 'local',
         iconImageUrl: null,
         locale: localeOf(locale),
+        role: HOLY365_ROLE.ADMIN,
       });
+    }
+
+    return this.signIn(user);
+  }
+
+  /**
+   * 승인된 사람만 토큰을 받는다 — 처음 들어온 사람은 계정만 만들어지고(pending) 관리자가 승인할 때까지 막힌다.
+   * HOLY365_ADMIN_EMAILS 의 이메일이면 그 자리에서 admin 으로 올린다.
+   */
+  private async signIn(user: Holy365User): Promise<Holy365LoginResult> {
+    const role = roleOnSignIn(user.role, user.email, adminEmailsOf(process.env['HOLY365_ADMIN_EMAILS']));
+    if (role !== user.role) {
+      await this.userRepository.update(user.id, { role });
+      user.role = role;
     }
 
     return { user, auth: await this.tokenService.issue(user) };

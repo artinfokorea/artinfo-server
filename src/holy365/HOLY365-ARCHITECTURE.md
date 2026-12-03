@@ -30,6 +30,13 @@
 - 토큰 재발급 `POST /holy365/auths/refresh {refreshToken}` — refresh token 은 남은 기간이 7일 미만일 때만 교체(여러 탭 동시 갱신 안전). 로그아웃 `POST /holy365/auths/logout` 은 그 세션만 폐기.
 - 가드: `@Holy365Auth()` (`common/holy365-auth.guard.ts`) — 공용 JWT 키를 쓰는 다른 서비스 토큰은 `svc` 가 달라 막힌다. 공용 `RestApi*` 의 `auth` 옵션은 쓰지 않는다.
 - **개발용 로그인** `POST /holy365/auths/dev` — 로컬 `.env` 에 `HOLY365_DEV_LOGIN=true` 가 있을 때만(기본 차단, 배포 워크플로는 주입하지 않음). 프론트는 `next dev` 에서만 버튼을 보인다.
+- **승인제 (2026-12-03)** — `holy365_users.role` = `pending`(승인 대기) · `user`(승인) · `admin` (`user/domain/service/holy365-role.ts`).
+  - 처음 소셜 로그인하면 계정은 `pending` 으로 만들어지고 `HOLY365-AUTH-013`(403) 으로 거절된다. 관리자가 승인해야 토큰을 받는다.
+  - `HOLY365_ADMIN_EMAILS` 의 이메일로 로그인하면 자동으로 `admin` (첫 관리자를 만드는 방법). 개발용 로그인 계정은 `admin`.
+  - access token 에 `role` 이 담긴다 — 가드 · OptionalUser 는 승인된 role 이 없으면(옛 토큰 포함) 비로그인으로 본다. refresh 는 DB 의 role 을 다시 확인한다.
+  - **잠금** — 로그인 API(`/holy365/auths/*`) 말고는 모든 컨트롤러에 `@Holy365Protected()`(클래스 가드). 로그인하지 않으면 본문·피드·랭킹·프로필 무엇도 못 본다 (`common/holy365-lockdown.spec.ts` 가 지킨다).
+  - 로그인은 구글만 (`HOLY365_ENABLED_SNS`) — 카카오·네이버·애플은 키가 있어도 `HOLY365-AUTH-007`.
+  - 관리자 API `GET /holy365/admin/users` · `PUT /holy365/admin/users/:id/role {role}` — 매번 DB 에서 admin 인지 확인, 내 역할은 못 바꾼다. 승인 해제(pending) 시 세션도 지운다.
 - 탈퇴 `DELETE /holy365/users/me` — 계정 익명화 + 세션·필사 기록 삭제(재가입 가능).
 
 ## 환경변수
@@ -40,6 +47,7 @@
 | `HOLY365_GOOGLE_CLIENT_ID` / `_SECRET` | Google OAuth 웹 클라이언트 |
 | `HOLY365_KAKAO_CLIENT_ID` / `_SECRET` | 카카오 REST API 키 / (사용 시) Client Secret |
 | `HOLY365_NAVER_CLIENT_ID` / `_SECRET` | 네이버 로그인 애플리케이션 |
+| `HOLY365_ADMIN_EMAILS` | 관리자 이메일, 쉼표 구분 — 이 이메일로 로그인하면 자동 admin |
 
 설정이 없는 제공자는 `HOLY365-AUTH-007`(503) — 프론트는 "준비 중" 으로 안내한다. 각 콘솔에 Redirect URI `https://{도메인}/ko/auth/callback/{provider}` 와 `/en/...` 를 둘 다 등록할 것.
 
@@ -66,6 +74,8 @@
 
 - 게시물 `lang`(ko|en, 쓴 사람의 서비스 언어)으로 웹(ko)·iOS 앱(en) 피드를 나눈다. `GET /feed/posts?lang=en`, `GET /community/rankings?lang=en`.
 - 차단 `holy365_blocks` — `POST|DELETE /users/:id/block`, `GET /users/me/blocks`. 차단한 사람의 게시물·댓글은 보이지 않고 서로 팔로우가 끊긴다.
+- 문의 `POST /inquiries` (로그인 선택, `holy365_inquiries`). 신고 대상에 `user` 추가(랭킹 이름). 랭킹은 보는 사람이 차단한 사용자를 뺀다.
+- 탈퇴 `DELETE /users/me` 에 `appleAuthorizationCode` 를 주면 애플 로그인 연결을 끊는다 (`HOLY365_APPLE_SIWA_KEY_ID` / `_PRIVATE_KEY`, 없으면 건너뜀).
 - iOS 앱 구글 로그인 `POST /auths/google/native` (idToken 을 구글 JWKS 로 검증, 대상 `HOLY365_GOOGLE_IOS_CLIENT_ID` — 웹 구글 계정과 같은 계정).
 - iOS 앱 애플 로그인 `POST /auths/apple` (identityToken 을 애플 JWKS 로 검증, 대상 앱 `HOLY365_APPLE_BUNDLE_IDS` 기본 com.artinfokorea.holy365).
 - `holy365_posts` (글 ≤ 2,000자 · `aspect` 1:1 | 4:5 · `images` jsonb 최대 10장 · `verses` jsonb 스냅샷 배열 — 예전 `verse` 열은 부팅 때 `verses` 로 옮겨진다), `holy365_post_likes`, `holy365_post_comments`, `holy365_reports`. `like_count`/`comment_count` 는 비정규화 카운터.
@@ -94,6 +104,16 @@
 - API: `GET /holy365/users/:id/profile` (로그인 선택, 비공개면 summary=null) · `GET /holy365/users/:id/progress/books|daily` (비공개면 403 `HOLY365-SOCIAL-001`) · `POST|DELETE /holy365/users/:id/follow` · `GET /holy365/users/:id/followers|following` · `GET /holy365/social/recommendations|feed` · `GET /holy365/social/users?q=` · `GET /holy365/churches/search?q=` · `POST /holy365/churches` · `GET /holy365/churches/:id` · `PUT /holy365/users/me {churchId, profilePublic}`.
 - 탈퇴 시 교회 연결과 팔로우를 지운다.
 - 프로필 사진 `POST /holy365/users/me/avatar` (multipart `file`, jpg·png·webp·gif ≤ 10MB) → sharp 로 400×400 WebP, S3 공개 `holy365/avatars/{userId}/`. 이전에 올린 사진은 지운다(소셜 프로필 URL 은 건드리지 않음). `DELETE /holy365/users/me/avatar` 로 지우기.
+
+## QT (2026-12-03, `qt/`)
+
+- 본문을 고르면(권·장·절, 30절까지) 서버가 **개역개정 본문을 DB 에서 읽어** GPT 에 넘기고, GPT 는 제목 · 해설 · 묵상 질문 3~4개만 만든다 (본문을 지어내지 않게).
+- 시스템 프롬프트(`qt/domain/holy365-qt.ts`): 대한예수교장로회(합동) · 총신 개혁주의 — 웨스트민스터 신앙고백, 성경 무오, 하나님 주권, 언약신학, 그리스도 중심 해석. 자유주의 · 번영신학 · 알레고리 남용 배제.
+- 응답은 JSON 검증(`parseQtResult`) — 해설이 없거나 질문이 3개 미만이면 `HOLY365-QT-002`, 저장하지 않음.
+- 내 답(질문마다, 3,000자) · 생각 정리(5,000자)를 `PUT /holy365/qts/:id` 로 저장. 내 QT 만 보인다.
+- 하루 10개까지(`HOLY365-QT-005`), 키가 없으면 `HOLY365-QT-006`. 모델은 `HOLY365_QT_MODEL`(기본 `gpt-5`), 키는 기존 `OPENAI_API_KEY`.
+- 다음 본문 추천 `GET /holy365/qts/suggestion` — 지난 QT 다음 15절(장 끝이면 다음 장, 처음이면 마태복음 1장).
+- 테이블 `holy365_qts` (verses · questions · answers 는 JSONB).
 
 ## API 요약
 

@@ -1,7 +1,7 @@
 import { Body, Param, ParseIntPipe, Query } from '@nestjs/common';
 import { RestApiController, RestApiDelete, RestApiGet, RestApiPost } from '@/common/decorator/rest-api';
 import { OkResponse } from '@/common/response/ok.response';
-import { Holy365Auth, Holy365OptionalUser, Holy365Signature, Holy365User } from '@/holy365/common/holy365-auth.guard';
+import { Holy365Auth, Holy365OptionalUser, Holy365Signature, Holy365User, Holy365Protected } from '@/holy365/common/holy365-auth.guard';
 import { Holy365SocialService, userCardOf } from '@/holy365/social/holy365-social.service';
 import { Holy365SocialRepository } from '@/holy365/social/infrastructure/holy365-social.repository';
 import { Holy365TranscriptionUseCase } from '@/holy365/transcription/application/holy365-transcription.usecase';
@@ -10,6 +10,7 @@ import { Holy365DailyQuery, Holy365VersionQuery } from '@/holy365/transcription/
 
 /** 다른 사람 프로필 · 팔로우 */
 @RestApiController('/holy365/users', 'Holy365 Social')
+@Holy365Protected()
 export class Holy365ProfileController {
   constructor(
     private readonly socialService: Holy365SocialService,
@@ -83,6 +84,7 @@ export class Holy365ProfileController {
 
 /** 친구 탭 — 추천 · 팔로우한 사람들의 활동 · 사람 찾기 */
 @RestApiController('/holy365/social', 'Holy365 Social')
+@Holy365Protected()
 export class Holy365SocialController {
   constructor(
     private readonly socialService: Holy365SocialService,
@@ -109,6 +111,7 @@ export class Holy365SocialController {
 
 /** 교회 — 검색(등록된 교회 + 카카오 지도) · 등록 · 교회 페이지 */
 @RestApiController('/holy365/churches', 'Holy365 Church')
+@Holy365Protected()
 export class Holy365ChurchController {
   constructor(private readonly socialService: Holy365SocialService) {}
 

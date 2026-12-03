@@ -36,6 +36,10 @@ export class Holy365User extends BaseEntity {
   @Column({ type: 'boolean', name: 'profile_public', default: true })
   profilePublic: boolean;
 
+  /** pending(승인 대기) · user · admin — holy365-role.ts */
+  @Column({ type: 'varchar', name: 'role', length: 16, default: 'pending' })
+  role: string;
+
   @CreateDateColumn({ type: 'timestamp', name: 'created_at' })
   createdAt: Date;
 

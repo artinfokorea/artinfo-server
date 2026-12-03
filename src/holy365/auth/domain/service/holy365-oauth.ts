@@ -4,6 +4,13 @@ export enum HOLY365_SNS_PROVIDER {
   NAVER = 'naver',
 }
 
+/** 로그인은 구글만 연다 — 카카오 · 네이버(· 애플)는 키가 있어도 막는다 */
+export const HOLY365_ENABLED_SNS: string[] = [HOLY365_SNS_PROVIDER.GOOGLE];
+
+export function isEnabledSnsProvider(provider: string): boolean {
+  return HOLY365_ENABLED_SNS.includes(provider);
+}
+
 export interface Holy365AuthorizeParams {
   clientId: string;
   redirectUri: string;

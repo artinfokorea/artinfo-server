@@ -5,12 +5,13 @@ import { UploadFile } from '@/common/type/type';
 import { HOLY365_AVATAR_MAX_BYTES } from '@/holy365/user/domain/service/holy365-avatar-policy';
 import { RestApiController, RestApiDelete, RestApiGet, RestApiPost, RestApiPut } from '@/common/decorator/rest-api';
 import { OkResponse } from '@/common/response/ok.response';
-import { Holy365Auth, Holy365Signature, Holy365User } from '@/holy365/common/holy365-auth.guard';
+import { Holy365Auth, Holy365Signature, Holy365User, Holy365Protected } from '@/holy365/common/holy365-auth.guard';
 import { Holy365UserUseCase } from '@/holy365/user/application/holy365-user.usecase';
 import { Holy365SocialService } from '@/holy365/social/holy365-social.service';
-import { Holy365UpdateMeRequest, Holy365UserResponse } from '@/holy365/user/presentation/dto/holy365-user.dto';
+import { Holy365UpdateMeRequest, Holy365UserResponse, Holy365WithdrawRequest } from '@/holy365/user/presentation/dto/holy365-user.dto';
 
 @RestApiController('/holy365/users', 'Holy365 User')
+@Holy365Protected()
 export class Holy365UserController {
   constructor(
     private readonly userUseCase: Holy365UserUseCase,
@@ -50,7 +51,7 @@ export class Holy365UserController {
 
   @Holy365Auth()
   @RestApiDelete(OkResponse, { path: '/me', description: '회원 탈퇴 — 필사 기록도 함께 삭제' })
-  async withdraw(@Holy365User() signature: Holy365Signature) {
-    await this.userUseCase.withdraw(signature.id);
+  async withdraw(@Holy365User() signature: Holy365Signature, @Body() request: Holy365WithdrawRequest) {
+    await this.userUseCase.withdraw(signature.id, request?.appleAuthorizationCode);
   }
 }

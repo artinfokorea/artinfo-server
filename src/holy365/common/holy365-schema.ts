@@ -112,6 +112,8 @@ export const HOLY365_SCHEMA_STATEMENTS: string[] = [
   // 프로필 — 교회, 진행 상황 공개 여부. 엔티티가 매핑하므로 기동 시 먼저 만든다
   `ALTER TABLE holy365_users ADD COLUMN IF NOT EXISTS church_id INTEGER`,
   `ALTER TABLE holy365_users ADD COLUMN IF NOT EXISTS profile_public BOOLEAN NOT NULL DEFAULT true`,
+  // 역할 — pending(승인 대기) · user(승인됨) · admin. 승인된 사람만 로그인된다 (holy365-role.ts)
+  `ALTER TABLE holy365_users ADD COLUMN IF NOT EXISTS role VARCHAR(16) NOT NULL DEFAULT 'pending'`,
   `CREATE INDEX IF NOT EXISTS idx_holy365_users_church ON holy365_users (church_id)`,
   // 팔로우
   `CREATE TABLE IF NOT EXISTS holy365_follows (
@@ -174,4 +176,34 @@ export const HOLY365_SCHEMA_STATEMENTS: string[] = [
     status           VARCHAR(16) NOT NULL DEFAULT 'open',
     created_at       TIMESTAMP NOT NULL DEFAULT now()
   )`,
+  // 문의하기 (2026-11-28) — 앱·웹 문의. 로그인은 선택이라 user_id 는 비어 있을 수 있다
+  `CREATE TABLE IF NOT EXISTS holy365_inquiries (
+    id         SERIAL PRIMARY KEY,
+    user_id    INTEGER,
+    category   VARCHAR(16) NOT NULL,
+    message    TEXT NOT NULL,
+    email      VARCHAR(200),
+    client     VARCHAR(100),
+    status     VARCHAR(16) NOT NULL DEFAULT 'open',
+    created_at TIMESTAMP NOT NULL DEFAULT now()
+  )`,
+  // QT — 본문(서버 성경에서 읽은 절)과 GPT 해설 · 묵상 질문, 내가 쓴 답과 생각
+  `CREATE TABLE IF NOT EXISTS holy365_qts (
+    id           SERIAL PRIMARY KEY,
+    user_id      INTEGER NOT NULL,
+    version_code VARCHAR(16) NOT NULL,
+    book         SMALLINT NOT NULL,
+    chapter      SMALLINT NOT NULL,
+    verse_from   SMALLINT NOT NULL,
+    verse_to     SMALLINT NOT NULL,
+    verses       JSONB NOT NULL DEFAULT '[]',
+    title        VARCHAR(100) NOT NULL DEFAULT '',
+    commentary   TEXT NOT NULL,
+    questions    JSONB NOT NULL DEFAULT '[]',
+    answers      JSONB NOT NULL DEFAULT '[]',
+    reflection   TEXT NOT NULL DEFAULT '',
+    created_at   TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at   TIMESTAMP NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_holy365_qts_user ON holy365_qts (user_id, created_at DESC)`,
 ];
