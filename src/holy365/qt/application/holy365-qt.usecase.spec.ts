@@ -202,9 +202,16 @@ describe('Holy365QtUseCase.create — 장을 넘는 본문', () => {
     expect(prompts[0]).toContain('요한복음 3:35-4:2');
   });
 
-  it('전체가 40절을 넘으면 HOLY365-QT-001', async () => {
+  it('절 수 제한 없이 여러 장을 고를 수 있다 (요한복음 3:1-5:25 = 36 + 25 + 25 = 86절)', async () => {
     const { useCase } = setup();
-    expect(await codeOf(useCase.create(1, { book: 43, chapter: 3, verseFrom: 1, chapterTo: 4, verseTo: 10 }))).toBe('HOLY365-QT-001');
+    const qt = await useCase.create(1, { book: 43, chapter: 3, verseFrom: 1, chapterTo: 5, verseTo: 25 });
+    expect(qt.verses).toHaveLength(86);
+    expect(qt.verses.at(-1)).toEqual({ chapter: 5, verse: 25, text: '본문 5:25' });
+  });
+
+  it('끝 장이 권의 장 수를 넘으면 HOLY365-QT-001 (요한복음은 21장)', async () => {
+    const { useCase } = setup();
+    expect(await codeOf(useCase.create(1, { book: 43, chapter: 20, verseFrom: 1, chapterTo: 22, verseTo: 1 }))).toBe('HOLY365-QT-001');
   });
 
   it('다음 추천은 끝 장에서 이어진다', async () => {

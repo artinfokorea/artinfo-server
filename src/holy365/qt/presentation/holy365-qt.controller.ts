@@ -129,7 +129,7 @@ export class Holy365QtController {
 
   @RestApiPost(Holy365QtResponse, {
     path: '',
-    description: 'QT 만들기 — 본문(개역개정, 장을 넘어도 되고 40절까지)으로 GPT 가 해설 · 질문 3~4개 생성 (하루 10개)',
+    description: 'QT 만들기 — 본문(개역개정, 같은 권 안에서 장을 넘어도 되고 절 수 제한 없음)으로 GPT 가 해설 · 질문 3~4개 생성 (하루 10개)',
   })
   async create(@Holy365User() user: Holy365Signature, @Body() request: Holy365CreateQtRequest) {
     return new Holy365QtResponse(await this.qtUseCase.create(user.id, request));
