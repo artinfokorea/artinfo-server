@@ -23,15 +23,15 @@ describe('passageLabel', () => {
   });
 });
 
-describe('validatePassage — 한 번에 1~30절', () => {
+describe('validatePassage — 한 번에 1~40절', () => {
   it('장 안의 범위면 통과', () => {
     expect(validatePassage({ book: 43, chapter: 3, verseFrom: 1, verseTo: 21 }, 36)).toBe(true);
   });
 
-  it('시작이 끝보다 크거나, 장을 넘거나, 30절을 넘거나, 0절이면 실패', () => {
+  it('시작이 끝보다 크거나, 장을 넘거나, 40절을 넘거나, 0절이면 실패', () => {
     expect(validatePassage({ book: 43, chapter: 3, verseFrom: 5, verseTo: 4 }, 36)).toBe(false);
     expect(validatePassage({ book: 43, chapter: 3, verseFrom: 30, verseTo: 37 }, 36)).toBe(false);
-    expect(validatePassage({ book: 19, chapter: 119, verseFrom: 1, verseTo: 31 }, 176)).toBe(false);
+    expect(validatePassage({ book: 19, chapter: 119, verseFrom: 1, verseTo: 41 }, 176)).toBe(false);
     expect(validatePassage({ book: 43, chapter: 3, verseFrom: 0, verseTo: 3 }, 36)).toBe(false);
   });
 
