@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { OnchurchDashboardResult } from '@/onchurch/master/application/usecase/onchurch-dashboard.usecase';
 
 class OnchurchDashboardOverallResponse {
-  @ApiProperty({ type: Number, description: '전체 결제 교회 수(월 무관)' }) paidChurchTotal: number;
+  @ApiProperty({ type: Number, description: '결제 중인 교회 수 — 결제 사용 기간이 남은 교회(테스트·무료 체험 제외)' }) paidChurchTotal: number;
   @ApiProperty({ type: Number, description: '전체 수입 합계(원, 월 무관)' }) totalIncome: number;
   @ApiProperty({ type: Number, description: '전체 지출 합계(원, 월 무관)' }) totalExpense: number;
 

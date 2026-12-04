@@ -20,7 +20,7 @@ import {
 export type OnchurchDashboardResult = {
   month: string;
   overall: {
-    paidChurchTotal: number; // 전체 결제 교회 수(월 무관)
+    paidChurchTotal: number; // 결제 중인 교회 수 — 사용 기간이 남은 교회(테스트·무료 체험 제외)
     totalIncome: number; // 전체 수입(월 무관)
     totalExpense: number; // 전체 지출(월 무관)
   };

@@ -79,11 +79,12 @@ export class OnchurchDashboardRepository implements IOnchurchDashboardRepository
   }
 
   async paidChurchTotal(): Promise<number> {
-    // 전체 결제 교회 수 = owner.paid_until이 존재하는 교회, 테스트 계정 제외.
+    // 결제 중인 교회 수 = 결제한 사용 기간(owner.paid_until)이 아직 남은 교회, 테스트 계정 제외.
+    // 무료 체험은 free_trial_until 로 따로 관리하므로 세지 않는다.
     const count = await this.userRepository.manager
       .createQueryBuilder(OnchurchChurch, 'c')
       .innerJoin(OnchurchUser, 'owner', 'owner.id = c.owner_id')
-      .where('owner.paid_until IS NOT NULL')
+      .where('owner.paid_until > now()')
       .andWhere('owner.is_test = false')
       .andWhere('c.deleted_at IS NULL')
       .getCount();
