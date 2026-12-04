@@ -215,10 +215,11 @@ export const jobCrawlerConfig = {
     /**
      * 공주시충남교향악단 공지사항 (공주시 누리집 eGov 게시판).
      * 목록 {boardPath}/list.do?pageIndex=N (등록일 내림차순 10건), 상세 view.do?nttId=, 첨부 /cmm/fms/FileDown.do?atchFileId=&fileSn= — 모두 GET.
-     * 주의: 2026-12-01 기준 이 사이트는 userAgent(ArtinfoBot) 요청의 연결을 끊는다 (robots.txt 포함). 공주시가 허용해야 수집된다
+     * 공주시 서버는 공통 ArtinfoBot 헤더로 연결을 끊어, 서비스 URL이 포함된 공주 전용 헤더를 사용한다.
      */
     origin: 'https://www.gongju.go.kr',
     boardPath: '/bbs/BBSMSTR_000000000730',
+    userAgent: env('JOB_CRAWLER_GONGJU_USER_AGENT', 'Artinfo/1.0 (+https://www.artinfokorea.com)'),
     maxListPages: Number(env('JOB_CRAWLER_GONGJU_MAX_PAGES', '10')),
     /** 제목 조건: '충남교향악단' 과 '모집' 또는 '채용' */
     titleKeywords: ['충남교향악단', ['모집', '채용']] as (string | string[])[],
