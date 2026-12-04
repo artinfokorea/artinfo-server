@@ -92,6 +92,9 @@ importers:
       coolsms-node-sdk:
         specifier: ^2.1.0
         version: 2.1.0
+      fflate:
+        specifier: ^0.8.2
+        version: 0.8.2
       heic-convert:
         specifier: ^2.1.0
         version: 2.1.0
