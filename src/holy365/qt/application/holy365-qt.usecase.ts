@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { isValidChapter } from '@/holy365/bible/domain/holy365-books';
 import { randomBytes } from 'crypto';
 import * as sharp from 'sharp';
 import { ObjectCannedACL } from '@aws-sdk/client-s3';
@@ -13,7 +14,6 @@ import {
   buildQtPrompt,
   endChapterOf,
   HOLY365_QT_DAILY_LIMIT,
-  HOLY365_QT_MAX_VERSES,
   HOLY365_QT_FIRST_CHAPTER,
   HOLY365_QT_REFLECTION_MAX,
   Holy365Passage,
@@ -64,8 +64,8 @@ export class Holy365QtUseCase {
   async create(userId: number, passage: Holy365Passage): Promise<Holy365QtRow> {
     if (!this.generator.isConfigured()) throw Holy365Errors.qtNotConfigured();
     const chapterTo = endChapterOf(passage);
-    // 가운데 장도 최소 1절이라 40절 상한이면 41장 넘게 걸칠 수 없다 — 그 전에 끊어 DB 를 많이 읽지 않는다
-    if (!Number.isInteger(chapterTo) || chapterTo < passage.chapter || chapterTo - passage.chapter > HOLY365_QT_MAX_VERSES)
+    // 권의 장 수 안인지 먼저 본다 — 그 전에 끊어 없는 장을 읽지 않는다
+    if (!isValidChapter(passage.book, passage.chapter) || !isValidChapter(passage.book, chapterTo) || chapterTo < passage.chapter)
       throw Holy365Errors.qtInvalidPassage();
 
     const chapters = Array.from({ length: chapterTo - passage.chapter + 1 }, (_, i) => passage.chapter + i);
@@ -74,8 +74,9 @@ export class Holy365QtUseCase {
     if ((await this.qtRepository.countSince(userId, kstTodayStartUtc())) >= HOLY365_QT_DAILY_LIMIT) throw Holy365Errors.qtDailyLimit();
 
     const verses: { chapter: number; verse: number; text: string }[] = [];
-    for (const chapter of chapters) {
-      const rows = await this.bibleRepository.verses(HOLY365_QT_VERSION, passage.book, chapter);
+    const chapterRows = await Promise.all(chapters.map(chapter => this.bibleRepository.verses(HOLY365_QT_VERSION, passage.book, chapter)));
+    for (const [index, rows] of chapterRows.entries()) {
+      const chapter = chapters[index];
       for (const row of rows) {
         const afterStart = chapter > passage.chapter || row.verse >= passage.verseFrom;
         const beforeEnd = chapter < chapterTo || row.verse <= passage.verseTo;

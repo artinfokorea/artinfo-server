@@ -27,7 +27,6 @@ export interface Holy365QtContent {
   questions: string[];
 }
 
-export const HOLY365_QT_MAX_VERSES = 40;
 export const HOLY365_QT_SUGGEST_VERSES = 15;
 export const HOLY365_QT_MIN_QUESTIONS = 3;
 export const HOLY365_QT_MAX_QUESTIONS = 4;
@@ -61,7 +60,7 @@ export function passageLabel(passage: Holy365Passage): string {
 
 /**
  * @param verseCounts 시작 장부터 끝 장까지 장마다 절 수 (한 장이면 숫자 하나도 된다)
- * 전체 절 수가 1~40절이어야 한다
+ * 같은 권 안이면 절 수 제한은 없다
  */
 export function validatePassage(passage: Holy365Passage, verseCounts: number | number[]): boolean {
   const { book, chapter, verseFrom, verseTo } = passage;
@@ -72,11 +71,9 @@ export function validatePassage(passage: Holy365Passage, verseCounts: number | n
 
   const span = chapterTo - chapter + 1;
   if (counts.length < span || verseFrom < 1 || verseTo < 1) return false;
-  if (span === 1) return verseFrom <= verseTo && verseTo <= counts[0] && verseTo - verseFrom + 1 <= HOLY365_QT_MAX_VERSES;
+  if (span === 1) return verseFrom <= verseTo && verseTo <= counts[0];
 
-  if (verseFrom > counts[0] || verseTo > counts[span - 1]) return false;
-  const middle = counts.slice(1, span - 1).reduce((sum, count) => sum + count, 0);
-  return counts[0] - verseFrom + 1 + middle + verseTo <= HOLY365_QT_MAX_VERSES;
+  return verseFrom <= counts[0] && verseTo <= counts[span - 1];
 }
 
 /** 다음 장 — 권의 마지막 장이면 다음 권 1장, 요한계시록 끝이면 창세기 1장 */
