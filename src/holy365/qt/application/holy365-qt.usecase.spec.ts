@@ -2,6 +2,7 @@ import { Holy365QtUseCase, kstTodayStartUtc } from '@/holy365/qt/application/hol
 import { Holy365QtRepository, Holy365QtRow } from '@/holy365/qt/infrastructure/holy365-qt.repository';
 import { Holy365BibleRepository } from '@/holy365/bible/infrastructure/holy365-bible.repository';
 import { Holy365QtGenerator } from '@/holy365/qt/infrastructure/holy365-qt-generator.service';
+import { AwsS3Service } from '@/aws/s3/aws-s3.service';
 
 const GOOD = JSON.stringify({ title: '사랑', commentary: '해설', questions: ['q1', 'q2', 'q3'] });
 
@@ -10,7 +11,15 @@ function setup(options: { reply?: string | null; configured?: boolean; todayCoun
   const prompts: string[] = [];
   const qtRepository = {
     create: async (creator: Omit<Holy365QtRow, 'id' | 'answers' | 'reflection' | 'createdAt' | 'updatedAt'>) => {
-      const row = { ...creator, id: rows.length + 1, answers: creator.questions.map(() => ''), reflection: '', createdAt: new Date(), updatedAt: new Date() };
+      const row = {
+        ...creator,
+        id: rows.length + 1,
+        answers: creator.questions.map(() => ''),
+        reflection: '',
+        images: [] as string[],
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
       rows.push(row);
       return row;
     },
@@ -18,8 +27,8 @@ function setup(options: { reply?: string | null; configured?: boolean; todayCoun
     list: async (userId: number) => rows.filter(row => row.userId === userId).reverse(),
     latest: async (userId: number) => rows.filter(row => row.userId === userId).at(-1) ?? null,
     countSince: async () => options.todayCount ?? 0,
-    saveAnswers: async (userId: number, id: number, answers: string[], reflection: string) => {
-      Object.assign(rows.find(row => row.id === id && row.userId === userId)!, { answers, reflection });
+    saveAnswers: async (userId: number, id: number, answers: string[], reflection: string, images: string[]) => {
+      Object.assign(rows.find(row => row.id === id && row.userId === userId)!, { answers, reflection, images });
     },
     delete: async (userId: number, id: number) => {
       const index = rows.findIndex(row => row.id === id && row.userId === userId);
@@ -39,7 +48,14 @@ function setup(options: { reply?: string | null; configured?: boolean; todayCoun
     },
   } as unknown as Holy365QtGenerator;
 
-  return { useCase: new Holy365QtUseCase(qtRepository, bibleRepository, generator), rows, prompts };
+  const deleted: string[] = [];
+  const awsS3Service = {
+    deleteByUrls: async (urls: string[]) => {
+      deleted.push(...urls);
+    },
+  } as unknown as AwsS3Service;
+
+  return { useCase: new Holy365QtUseCase(qtRepository, bibleRepository, generator, awsS3Service), rows, prompts, deleted };
 }
 
 const codeOf = (promise: Promise<unknown>) => promise.then(() => null).catch(e => e.getResponse?.().code);
@@ -125,5 +141,47 @@ describe('kstTodayStartUtc', () => {
   it('한국 시간 오늘 0시 = 전날 UTC 15시', () => {
     expect(kstTodayStartUtc(new Date('2026-12-03T05:00:00Z'))).toBe('2026-12-02 15:00:00');
     expect(kstTodayStartUtc(new Date('2026-12-03T16:00:00Z'))).toBe('2026-12-03 15:00:00');
+  });
+});
+
+const IMG = (userId: number, name: string) => `https://artinfo.s3.ap-northeast-2.amazonaws.com/upload/holy365/qt/${userId}/${name}.1.webp`;
+
+describe('Holy365QtUseCase.save — 사진', () => {
+  it('사진 주소를 함께 저장하고, 빠진 사진은 S3 에서 지운다', async () => {
+    const { useCase, deleted } = setup();
+    const qt = await useCase.create(1, JOHN_3);
+
+    await useCase.save(1, qt.id, { answers: [], reflection: '', images: [IMG(1, 'a'), IMG(1, 'b')] });
+    const saved = await useCase.save(1, qt.id, { answers: [], reflection: '', images: [IMG(1, 'b')] });
+
+    expect(saved.images).toEqual([IMG(1, 'b')]);
+    expect(deleted).toEqual([IMG(1, 'a')]);
+  });
+
+  it('images 를 보내지 않으면 기존 사진을 그대로 둔다 (구버전 화면 호환)', async () => {
+    const { useCase, deleted } = setup();
+    const qt = await useCase.create(1, JOHN_3);
+    await useCase.save(1, qt.id, { answers: [], reflection: '', images: [IMG(1, 'a')] });
+
+    const saved = await useCase.save(1, qt.id, { answers: ['답'], reflection: '' });
+
+    expect(saved.images).toEqual([IMG(1, 'a')]);
+    expect(deleted).toEqual([]);
+  });
+
+  it('남의 사진 주소는 HOLY365-QT-007', async () => {
+    const { useCase } = setup();
+    const qt = await useCase.create(1, JOHN_3);
+    expect(await codeOf(useCase.save(1, qt.id, { answers: [], reflection: '', images: [IMG(2, 'a')] }))).toBe('HOLY365-QT-007');
+  });
+
+  it('QT 를 지우면 사진도 지운다', async () => {
+    const { useCase, deleted } = setup();
+    const qt = await useCase.create(1, JOHN_3);
+    await useCase.save(1, qt.id, { answers: [], reflection: '', images: [IMG(1, 'a')] });
+
+    await useCase.delete(1, qt.id);
+
+    expect(deleted).toEqual([IMG(1, 'a')]);
   });
 });
