@@ -1,13 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { Holy365Passage, Holy365QtContent } from '@/holy365/qt/domain/holy365-qt';
+import { Holy365Passage, Holy365QtContent, Holy365QtVerse } from '@/holy365/qt/domain/holy365-qt';
 
 export interface Holy365QtRow extends Holy365Passage, Holy365QtContent {
   id: number;
   userId: number;
   versionCode: string;
-  verses: { verse: number; text: string }[];
+  chapterTo: number;
+  verses: Holy365QtVerse[];
   answers: string[];
   reflection: string;
   images: string[];
@@ -18,11 +19,12 @@ export interface Holy365QtRow extends Holy365Passage, Holy365QtContent {
 export interface Holy365QtCreator extends Holy365Passage, Holy365QtContent {
   userId: number;
   versionCode: string;
-  verses: { verse: number; text: string }[];
+  chapterTo: number;
+  verses: Holy365QtVerse[];
 }
 
 const COLUMNS = `id, user_id AS "userId", version_code AS "versionCode", book::int AS book, chapter::int AS chapter,
-  verse_from::int AS "verseFrom", verse_to::int AS "verseTo", verses, title, commentary, questions, answers, reflection, images,
+  verse_from::int AS "verseFrom", COALESCE(chapter_to, chapter)::int AS "chapterTo", verse_to::int AS "verseTo", verses, title, commentary, questions, answers, reflection, images,
   created_at AS "createdAt", updated_at AS "updatedAt"`;
 
 @Injectable()
@@ -31,8 +33,8 @@ export class Holy365QtRepository {
 
   async create(creator: Holy365QtCreator): Promise<Holy365QtRow> {
     const [row] = await this.dataSource.query(
-      `INSERT INTO holy365_qts (user_id, version_code, book, chapter, verse_from, verse_to, verses, title, commentary, questions, answers)
-       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10::jsonb, $11::jsonb)
+      `INSERT INTO holy365_qts (user_id, version_code, book, chapter, verse_from, verse_to, verses, title, commentary, questions, answers, chapter_to)
+       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10::jsonb, $11::jsonb, $12)
        RETURNING ${COLUMNS}`,
       [
         creator.userId,
@@ -46,6 +48,7 @@ export class Holy365QtRepository {
         creator.commentary,
         JSON.stringify(creator.questions),
         JSON.stringify(creator.questions.map(() => '')),
+        creator.chapterTo,
       ],
     );
     return row;

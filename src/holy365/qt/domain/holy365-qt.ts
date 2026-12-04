@@ -2,11 +2,23 @@ import { HOLY365_BOOK_CHAPTERS, isValidChapter } from '@/holy365/bible/domain/ho
 
 /** QT(경건의 시간) — 본문은 서버가 가진 성경(개역개정)에서 읽고, GPT 는 해설과 묵상 질문만 만든다 */
 
+/** chapter:verseFrom ~ chapterTo:verseTo (같은 권 안). chapterTo 가 없으면 chapter 와 같다 */
 export interface Holy365Passage {
   book: number;
   chapter: number;
   verseFrom: number;
+  chapterTo?: number;
   verseTo: number;
+}
+
+export interface Holy365QtVerse {
+  chapter?: number;
+  verse: number;
+  text: string;
+}
+
+export function endChapterOf(passage: Holy365Passage): number {
+  return passage.chapterTo ?? passage.chapter;
 }
 
 export interface Holy365QtContent {
@@ -15,7 +27,7 @@ export interface Holy365QtContent {
   questions: string[];
 }
 
-export const HOLY365_QT_MAX_VERSES = 30;
+export const HOLY365_QT_MAX_VERSES = 40;
 export const HOLY365_QT_SUGGEST_VERSES = 15;
 export const HOLY365_QT_MIN_QUESTIONS = 3;
 export const HOLY365_QT_MAX_QUESTIONS = 4;
@@ -39,16 +51,32 @@ export function holy365BookNameKo(book: number): string {
 }
 
 export function passageLabel(passage: Holy365Passage): string {
-  const verses = passage.verseFrom === passage.verseTo ? `${passage.verseFrom}` : `${passage.verseFrom}-${passage.verseTo}`;
+  const name = holy365BookNameKo(passage.book);
+  const chapterTo = endChapterOf(passage);
+  if (chapterTo !== passage.chapter) return `${name} ${passage.chapter}:${passage.verseFrom}-${chapterTo}:${passage.verseTo}`;
 
-  return `${holy365BookNameKo(passage.book)} ${passage.chapter}:${verses}`;
+  const verses = passage.verseFrom === passage.verseTo ? `${passage.verseFrom}` : `${passage.verseFrom}-${passage.verseTo}`;
+  return `${name} ${passage.chapter}:${verses}`;
 }
 
-export function validatePassage(passage: Holy365Passage, verseCount: number): boolean {
+/**
+ * @param verseCounts 시작 장부터 끝 장까지 장마다 절 수 (한 장이면 숫자 하나도 된다)
+ * 전체 절 수가 1~40절이어야 한다
+ */
+export function validatePassage(passage: Holy365Passage, verseCounts: number | number[]): boolean {
   const { book, chapter, verseFrom, verseTo } = passage;
-  if (![book, chapter, verseFrom, verseTo].every(Number.isInteger) || !isValidChapter(book, chapter)) return false;
+  const chapterTo = endChapterOf(passage);
+  const counts = Array.isArray(verseCounts) ? verseCounts : [verseCounts];
+  if (![book, chapter, chapterTo, verseFrom, verseTo].every(Number.isInteger)) return false;
+  if (!isValidChapter(book, chapter) || !isValidChapter(book, chapterTo) || chapterTo < chapter) return false;
 
-  return verseFrom >= 1 && verseFrom <= verseTo && verseTo <= verseCount && verseTo - verseFrom + 1 <= HOLY365_QT_MAX_VERSES;
+  const span = chapterTo - chapter + 1;
+  if (counts.length < span || verseFrom < 1 || verseTo < 1) return false;
+  if (span === 1) return verseFrom <= verseTo && verseTo <= counts[0] && verseTo - verseFrom + 1 <= HOLY365_QT_MAX_VERSES;
+
+  if (verseFrom > counts[0] || verseTo > counts[span - 1]) return false;
+  const middle = counts.slice(1, span - 1).reduce((sum, count) => sum + count, 0);
+  return counts[0] - verseFrom + 1 + middle + verseTo <= HOLY365_QT_MAX_VERSES;
 }
 
 /** 다음 장 — 권의 마지막 장이면 다음 권 1장, 요한계시록 끝이면 창세기 1장 */
@@ -60,11 +88,13 @@ export function nextChapterOf(book: number, chapter: number): { book: number; ch
 
 /**
  * 지난 QT 다음 본문을 15절씩 권한다.
- * @param currentCount 지난 QT 장의 절 수 (지난 QT 가 없으면 HOLY365_QT_FIRST_CHAPTER 의 절 수)
+ * @param currentCount 지난 QT (끝) 장의 절 수 (지난 QT 가 없으면 HOLY365_QT_FIRST_CHAPTER 의 절 수)
  * @param nextCount 지난 QT 다음 장의 절 수 (nextChapterOf)
  */
-export function suggestNextPassage(last: Holy365Passage | null, currentCount: number, nextCount = currentCount): Holy365Passage {
-  if (!last) return { ...HOLY365_QT_FIRST_CHAPTER, verseFrom: 1, verseTo: Math.min(HOLY365_QT_SUGGEST_VERSES, currentCount) };
+export function suggestNextPassage(previous: Holy365Passage | null, currentCount: number, nextCount = currentCount): Holy365Passage {
+  if (!previous) return { ...HOLY365_QT_FIRST_CHAPTER, verseFrom: 1, verseTo: Math.min(HOLY365_QT_SUGGEST_VERSES, currentCount) };
+  // 장을 넘은 QT 였으면 끝 장에서 이어간다 (currentCount 는 끝 장의 절 수)
+  const last = { book: previous.book, chapter: endChapterOf(previous), verseTo: previous.verseTo };
 
   if (last.verseTo < currentCount) {
     const verseFrom = last.verseTo + 1;
@@ -94,8 +124,9 @@ const SYSTEM_PROMPT = `당신은 대한예수교장로회(합동) 소속 목회�
 반드시 다음 형태의 JSON 만 출력합니다:
 {"title": "...", "commentary": "...", "questions": ["...", "...", "..."]}`;
 
-export function buildQtPrompt(passage: Holy365Passage, verses: { verse: number; text: string }[]): { system: string; user: string } {
-  const text = verses.map(row => `${row.verse} ${row.text}`).join('\n');
+export function buildQtPrompt(passage: Holy365Passage, verses: Holy365QtVerse[]): { system: string; user: string } {
+  const crossChapter = endChapterOf(passage) !== passage.chapter;
+  const text = verses.map(row => `${crossChapter ? `${row.chapter ?? passage.chapter}:` : ''}${row.verse} ${row.text}`).join('\n');
 
   return { system: SYSTEM_PROMPT, user: `본문: ${passageLabel(passage)} (개역개정)\n\n${text}` };
 }

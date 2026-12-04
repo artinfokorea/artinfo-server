@@ -211,4 +211,6 @@ export const HOLY365_SCHEMA_STATEMENTS: string[] = [
   )`,
   `CREATE INDEX IF NOT EXISTS idx_holy365_qts_user ON holy365_qts (user_id, created_at DESC)`,
   `ALTER TABLE holy365_qts ADD COLUMN IF NOT EXISTS images JSONB NOT NULL DEFAULT '[]'`,
+  // 장을 넘는 본문의 끝 장 (NULL 이면 chapter 와 같다 — 예전 QT)
+  `ALTER TABLE holy365_qts ADD COLUMN IF NOT EXISTS chapter_to SMALLINT`,
 ];

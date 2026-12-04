@@ -185,3 +185,31 @@ describe('Holy365QtUseCase.save — 사진', () => {
     expect(deleted).toEqual([IMG(1, 'a')]);
   });
 });
+
+describe('Holy365QtUseCase.create — 장을 넘는 본문', () => {
+  it('두 장의 절을 장 정보와 함께 저장하고, chapterTo 를 남긴다', async () => {
+    const { useCase, prompts } = setup();
+    // 테스트 성경: 요한복음 3장 36절, 그 밖의 장은 25절
+    const qt = await useCase.create(1, { book: 43, chapter: 3, verseFrom: 35, chapterTo: 4, verseTo: 2 });
+
+    expect(qt.verses).toEqual([
+      { chapter: 3, verse: 35, text: '본문 3:35' },
+      { chapter: 3, verse: 36, text: '본문 3:36' },
+      { chapter: 4, verse: 1, text: '본문 4:1' },
+      { chapter: 4, verse: 2, text: '본문 4:2' },
+    ]);
+    expect(qt.chapterTo).toBe(4);
+    expect(prompts[0]).toContain('요한복음 3:35-4:2');
+  });
+
+  it('전체가 40절을 넘으면 HOLY365-QT-001', async () => {
+    const { useCase } = setup();
+    expect(await codeOf(useCase.create(1, { book: 43, chapter: 3, verseFrom: 1, chapterTo: 4, verseTo: 10 }))).toBe('HOLY365-QT-001');
+  });
+
+  it('다음 추천은 끝 장에서 이어진다', async () => {
+    const { useCase } = setup();
+    await useCase.create(1, { book: 43, chapter: 3, verseFrom: 35, chapterTo: 4, verseTo: 2 });
+    expect(await useCase.suggestion(1)).toEqual({ book: 43, chapter: 4, verseFrom: 3, verseTo: 17, verseCount: 25 });
+  });
+});

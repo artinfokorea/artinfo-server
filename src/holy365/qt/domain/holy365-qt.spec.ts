@@ -23,15 +23,15 @@ describe('passageLabel', () => {
   });
 });
 
-describe('validatePassage — 한 번에 1~30절', () => {
+describe('validatePassage — 한 번에 1~40절', () => {
   it('장 안의 범위면 통과', () => {
     expect(validatePassage({ book: 43, chapter: 3, verseFrom: 1, verseTo: 21 }, 36)).toBe(true);
   });
 
-  it('시작이 끝보다 크거나, 장을 넘거나, 30절을 넘거나, 0절이면 실패', () => {
+  it('시작이 끝보다 크거나, 장을 넘거나, 40절을 넘거나, 0절이면 실패', () => {
     expect(validatePassage({ book: 43, chapter: 3, verseFrom: 5, verseTo: 4 }, 36)).toBe(false);
     expect(validatePassage({ book: 43, chapter: 3, verseFrom: 30, verseTo: 37 }, 36)).toBe(false);
-    expect(validatePassage({ book: 19, chapter: 119, verseFrom: 1, verseTo: 31 }, 176)).toBe(false);
+    expect(validatePassage({ book: 19, chapter: 119, verseFrom: 1, verseTo: 41 }, 176)).toBe(false);
     expect(validatePassage({ book: 43, chapter: 3, verseFrom: 0, verseTo: 3 }, 36)).toBe(false);
   });
 
@@ -114,5 +114,53 @@ describe('sanitizeAnswers — 질문 수에 맞춰 답을 정리', () => {
   it('답 하나가 3,000자를 넘으면 null', () => {
     expect(sanitizeAnswers(['가'.repeat(3001)], 3)).toBeNull();
     expect(sanitizeAnswers(['가'.repeat(3000)], 3)).toEqual(['가'.repeat(3000), '', '']);
+  });
+});
+
+describe('장을 넘는 본문 (chapterTo)', () => {
+  it('passageLabel — 창세기 1:1-2:3', () => {
+    expect(passageLabel({ book: 1, chapter: 1, verseFrom: 1, chapterTo: 2, verseTo: 3 })).toBe('창세기 1:1-2:3');
+    expect(passageLabel({ book: 43, chapter: 3, verseFrom: 16, chapterTo: 3, verseTo: 21 })).toBe('요한복음 3:16-21');
+  });
+
+  it('validatePassage — 장마다 절 수를 받아 전체 절 수로 판단', () => {
+    // 창세기 1장 31절, 2장 25절 → 1:1-2:3 = 34절
+    expect(validatePassage({ book: 1, chapter: 1, verseFrom: 1, chapterTo: 2, verseTo: 3 }, [31, 25])).toBe(true);
+    // 1:1-2:10 = 41절 → 실패
+    expect(validatePassage({ book: 1, chapter: 1, verseFrom: 1, chapterTo: 2, verseTo: 10 }, [31, 25])).toBe(false);
+    // 끝 장의 절 수를 넘으면 실패
+    expect(validatePassage({ book: 1, chapter: 1, verseFrom: 30, chapterTo: 2, verseTo: 26 }, [31, 25])).toBe(false);
+    // 시작 절이 시작 장의 절 수를 넘으면 실패
+    expect(validatePassage({ book: 1, chapter: 1, verseFrom: 32, chapterTo: 2, verseTo: 1 }, [31, 25])).toBe(false);
+  });
+
+  it('validatePassage — 끝 장이 시작 장보다 앞이거나, 권의 장 수를 넘거나, 절 수 목록이 모자라면 실패', () => {
+    expect(validatePassage({ book: 1, chapter: 2, verseFrom: 1, chapterTo: 1, verseTo: 3 }, [25, 31])).toBe(false);
+    expect(validatePassage({ book: 1, chapter: 50, verseFrom: 20, chapterTo: 51, verseTo: 1 }, [26, 10])).toBe(false);
+    expect(validatePassage({ book: 1, chapter: 1, verseFrom: 31, chapterTo: 3, verseTo: 1 }, [31, 25])).toBe(false);
+  });
+
+  it('validatePassage — 가운데 장도 센다 (시편 117 전체 + 앞뒤)', () => {
+    // 시편 116:19 ~ 118:1 = 1 + 2 + 1 = 4절
+    expect(validatePassage({ book: 19, chapter: 116, verseFrom: 19, chapterTo: 118, verseTo: 1 }, [19, 2, 29])).toBe(true);
+  });
+
+  it('suggestNextPassage — 지난 QT 가 장을 넘었으면 끝 장 기준으로 이어서', () => {
+    expect(suggestNextPassage({ book: 1, chapter: 1, verseFrom: 1, chapterTo: 2, verseTo: 3 }, 25, 24)).toEqual({
+      book: 1,
+      chapter: 2,
+      verseFrom: 4,
+      verseTo: 18,
+    });
+  });
+
+  it('buildQtPrompt — 장을 넘으면 절 앞에 장:절', () => {
+    const prompt = buildQtPrompt({ book: 1, chapter: 1, verseFrom: 31, chapterTo: 2, verseTo: 1 }, [
+      { chapter: 1, verse: 31, text: '보시기에 심히 좋았더라' },
+      { chapter: 2, verse: 1, text: '천지와 만물이 다 이루어지니라' },
+    ]);
+    expect(prompt.user).toContain('창세기 1:31-2:1');
+    expect(prompt.user).toContain('1:31 보시기에 심히 좋았더라');
+    expect(prompt.user).toContain('2:1 천지와 만물이 다 이루어지니라');
   });
 });

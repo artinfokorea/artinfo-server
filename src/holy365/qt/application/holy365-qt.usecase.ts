@@ -11,7 +11,9 @@ import { Holy365QtGenerator } from '@/holy365/qt/infrastructure/holy365-qt-gener
 import { Holy365QtRepository, Holy365QtRow } from '@/holy365/qt/infrastructure/holy365-qt.repository';
 import {
   buildQtPrompt,
+  endChapterOf,
   HOLY365_QT_DAILY_LIMIT,
+  HOLY365_QT_MAX_VERSES,
   HOLY365_QT_FIRST_CHAPTER,
   HOLY365_QT_REFLECTION_MAX,
   Holy365Passage,
@@ -50,31 +52,45 @@ export class Holy365QtUseCase {
       const passage = suggestNextPassage(null, count);
       return { ...passage, verseCount: count };
     }
-    const currentCount = await this.bibleRepository.verseCountOf(HOLY365_QT_VERSION, last.book, last.chapter);
-    const next = nextChapterOf(last.book, last.chapter);
+    const lastChapter = endChapterOf(last);
+    const currentCount = await this.bibleRepository.verseCountOf(HOLY365_QT_VERSION, last.book, lastChapter);
+    const next = nextChapterOf(last.book, lastChapter);
     const nextCount = await this.bibleRepository.verseCountOf(HOLY365_QT_VERSION, next.book, next.chapter);
     const passage = suggestNextPassage(last, currentCount, nextCount);
 
-    return { ...passage, verseCount: passage.chapter === last.chapter && passage.book === last.book ? currentCount : nextCount };
+    return { ...passage, verseCount: passage.chapter === lastChapter && passage.book === last.book ? currentCount : nextCount };
   }
 
   async create(userId: number, passage: Holy365Passage): Promise<Holy365QtRow> {
     if (!this.generator.isConfigured()) throw Holy365Errors.qtNotConfigured();
-    const verseCount = await this.bibleRepository.verseCountOf(HOLY365_QT_VERSION, passage.book, passage.chapter);
-    if (!validatePassage(passage, verseCount)) throw Holy365Errors.qtInvalidPassage();
+    const chapterTo = endChapterOf(passage);
+    // 가운데 장도 최소 1절이라 40절 상한이면 41장 넘게 걸칠 수 없다 — 그 전에 끊어 DB 를 많이 읽지 않는다
+    if (!Number.isInteger(chapterTo) || chapterTo < passage.chapter || chapterTo - passage.chapter > HOLY365_QT_MAX_VERSES)
+      throw Holy365Errors.qtInvalidPassage();
+
+    const chapters = Array.from({ length: chapterTo - passage.chapter + 1 }, (_, i) => passage.chapter + i);
+    const verseCounts = await Promise.all(chapters.map(chapter => this.bibleRepository.verseCountOf(HOLY365_QT_VERSION, passage.book, chapter)));
+    if (!validatePassage(passage, verseCounts)) throw Holy365Errors.qtInvalidPassage();
     if ((await this.qtRepository.countSince(userId, kstTodayStartUtc())) >= HOLY365_QT_DAILY_LIMIT) throw Holy365Errors.qtDailyLimit();
 
-    const verses = (await this.bibleRepository.verses(HOLY365_QT_VERSION, passage.book, passage.chapter)).filter(
-      row => row.verse >= passage.verseFrom && row.verse <= passage.verseTo,
-    );
+    const verses: { chapter: number; verse: number; text: string }[] = [];
+    for (const chapter of chapters) {
+      const rows = await this.bibleRepository.verses(HOLY365_QT_VERSION, passage.book, chapter);
+      for (const row of rows) {
+        const afterStart = chapter > passage.chapter || row.verse >= passage.verseFrom;
+        const beforeEnd = chapter < chapterTo || row.verse <= passage.verseTo;
+        if (afterStart && beforeEnd) verses.push({ chapter, verse: row.verse, text: row.text });
+      }
+    }
     if (verses.length === 0) throw Holy365Errors.qtInvalidPassage();
 
-    const prompt = buildQtPrompt(passage, verses);
+    const normalized = { book: passage.book, chapter: passage.chapter, verseFrom: passage.verseFrom, chapterTo, verseTo: passage.verseTo };
+    const prompt = buildQtPrompt(normalized, verses);
     const raw = await this.generator.complete(prompt.system, prompt.user);
     const content = raw ? parseQtResult(raw) : null;
     if (!content) throw Holy365Errors.qtGenerateFailed();
 
-    return this.qtRepository.create({ userId, versionCode: HOLY365_QT_VERSION, ...passage, verses, ...content });
+    return this.qtRepository.create({ userId, versionCode: HOLY365_QT_VERSION, ...normalized, verses, ...content });
   }
 
   async get(userId: number, id: number): Promise<Holy365QtRow> {

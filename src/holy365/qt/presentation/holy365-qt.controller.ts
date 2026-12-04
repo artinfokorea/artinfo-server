@@ -11,13 +11,19 @@ import { OkResponse } from '@/common/response/ok.response';
 import { Holy365Protected, Holy365Signature, Holy365User } from '@/holy365/common/holy365-auth.guard';
 import { Holy365QtUseCase } from '@/holy365/qt/application/holy365-qt.usecase';
 import { Holy365QtRow } from '@/holy365/qt/infrastructure/holy365-qt.repository';
-import { HOLY365_QT_REFLECTION_MAX, passageLabel } from '@/holy365/qt/domain/holy365-qt';
+import { HOLY365_QT_REFLECTION_MAX, Holy365QtVerse, passageLabel } from '@/holy365/qt/domain/holy365-qt';
 
 export class Holy365CreateQtRequest {
   @IsInt() @Min(1) @Max(66) @ApiProperty() book: number;
   @IsInt() @Min(1) @Max(150) @ApiProperty() chapter: number;
   @IsInt() @Min(1) @Max(176) @ApiProperty() verseFrom: number;
-  @IsInt() @Min(1) @Max(176) @ApiProperty() verseTo: number;
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(150)
+  @ApiProperty({ required: false, description: '끝 장 — 장을 넘는 본문 (창세기 1:1-2:3 이면 2). 없으면 chapter' })
+  chapterTo?: number;
+  @IsInt() @Min(1) @Max(176) @ApiProperty({ description: '끝 장의 끝 절' }) verseTo: number;
 }
 
 export class Holy365SaveQtRequest {
@@ -43,9 +49,10 @@ export class Holy365QtResponse {
   @ApiProperty() book: number;
   @ApiProperty() chapter: number;
   @ApiProperty() verseFrom: number;
+  @ApiProperty({ description: '끝 장 (한 장 안이면 chapter 와 같다)' }) chapterTo: number;
   @ApiProperty() verseTo: number;
   @ApiProperty() versionCode: string;
-  @ApiProperty({ description: '[{ verse, text }]' }) verses: { verse: number; text: string }[];
+  @ApiProperty({ description: '[{ chapter, verse, text }] — 예전 QT 는 chapter 가 없을 수 있다' }) verses: Holy365QtVerse[];
   @ApiProperty() title: string;
   @ApiProperty() commentary: string;
   @ApiProperty({ type: [String] }) questions: string[];
@@ -61,6 +68,7 @@ export class Holy365QtResponse {
     this.book = row.book;
     this.chapter = row.chapter;
     this.verseFrom = row.verseFrom;
+    this.chapterTo = row.chapterTo ?? row.chapter;
     this.verseTo = row.verseTo;
     this.versionCode = row.versionCode;
     this.verses = row.verses;
@@ -119,7 +127,10 @@ export class Holy365QtController {
     return this.qtUseCase.suggestion(user.id);
   }
 
-  @RestApiPost(Holy365QtResponse, { path: '', description: 'QT 만들기 — 본문(개역개정, 30절까지)으로 GPT 가 해설 · 질문 3~4개 생성 (하루 10개)' })
+  @RestApiPost(Holy365QtResponse, {
+    path: '',
+    description: 'QT 만들기 — 본문(개역개정, 장을 넘어도 되고 40절까지)으로 GPT 가 해설 · 질문 3~4개 생성 (하루 10개)',
+  })
   async create(@Holy365User() user: Holy365Signature, @Body() request: Holy365CreateQtRequest) {
     return new Holy365QtResponse(await this.qtUseCase.create(user.id, request));
   }
