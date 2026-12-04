@@ -1,5 +1,9 @@
-import { Body, Param, ParseIntPipe, Query } from '@nestjs/common';
-import { ApiProperty } from '@nestjs/swagger';
+import { Body, Param, ParseIntPipe, Query, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { ApiBody, ApiConsumes, ApiProperty } from '@nestjs/swagger';
+import { UploadFile } from '@/common/type/type';
+import { HOLY365_AVATAR_MAX_BYTES } from '@/holy365/user/domain/service/holy365-avatar-policy';
+import { HOLY365_QT_MAX_IMAGES } from '@/holy365/qt/domain/holy365-qt-images';
 import { Type } from 'class-transformer';
 import { IsArray, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { RestApiController, RestApiDelete, RestApiGet, RestApiPost, RestApiPut } from '@/common/decorator/rest-api';
@@ -19,6 +23,14 @@ export class Holy365CreateQtRequest {
 export class Holy365SaveQtRequest {
   @IsArray() @ApiProperty({ type: [String], description: '질문마다 내 답 (질문 순서대로)' }) answers: unknown[];
   @IsString() @MaxLength(HOLY365_QT_REFLECTION_MAX) @ApiProperty({ description: '내 생각 정리' }) reflection: string;
+  @IsOptional()
+  @IsArray()
+  @ApiProperty({ required: false, type: [String], description: 'POST /qts/images 로 받은 주소 (6장까지). 보내지 않으면 기존 사진 유지' })
+  images?: unknown[];
+}
+
+export class Holy365QtImagesResponse {
+  @ApiProperty({ type: [String] }) urls: string[];
 }
 
 export class Holy365QtListQuery {
@@ -39,6 +51,7 @@ export class Holy365QtResponse {
   @ApiProperty({ type: [String] }) questions: string[];
   @ApiProperty({ type: [String] }) answers: string[];
   @ApiProperty() reflection: string;
+  @ApiProperty({ type: [String] }) images: string[];
   @ApiProperty() createdAt: Date;
   @ApiProperty() updatedAt: Date;
 
@@ -56,6 +69,7 @@ export class Holy365QtResponse {
     this.questions = row.questions;
     this.answers = row.answers;
     this.reflection = row.reflection;
+    this.images = row.images ?? [];
     this.createdAt = row.createdAt;
     this.updatedAt = row.updatedAt;
   }
@@ -110,12 +124,20 @@ export class Holy365QtController {
     return new Holy365QtResponse(await this.qtUseCase.create(user.id, request));
   }
 
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ schema: { type: 'object', properties: { files: { type: 'array', items: { type: 'string', format: 'binary' } } } } })
+  @UseInterceptors(FilesInterceptor('files', HOLY365_QT_MAX_IMAGES, { limits: { fileSize: HOLY365_AVATAR_MAX_BYTES } }))
+  @RestApiPost(Holy365QtImagesResponse, { path: '/images', description: 'QT 사진 올리기 (6장까지) — 받은 주소를 PUT /qts/:id 의 images 에 넣는다' })
+  async uploadImages(@Holy365User() user: Holy365Signature, @UploadedFiles() files: UploadFile[]) {
+    return { urls: await this.qtUseCase.uploadImages(user.id, files) };
+  }
+
   @RestApiGet(Holy365QtResponse, { path: '/:id', description: 'QT 하나' })
   async get(@Holy365User() user: Holy365Signature, @Param('id', ParseIntPipe) id: number) {
     return new Holy365QtResponse(await this.qtUseCase.get(user.id, id));
   }
 
-  @RestApiPut(Holy365QtResponse, { path: '/:id', description: '내 답 · 생각 정리 저장' })
+  @RestApiPut(Holy365QtResponse, { path: '/:id', description: '내 답 · 생각 정리 · 사진 저장' })
   async save(@Holy365User() user: Holy365Signature, @Param('id', ParseIntPipe) id: number, @Body() request: Holy365SaveQtRequest) {
     return new Holy365QtResponse(await this.qtUseCase.save(user.id, id, request));
   }

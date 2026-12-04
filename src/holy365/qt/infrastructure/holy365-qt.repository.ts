@@ -10,6 +10,7 @@ export interface Holy365QtRow extends Holy365Passage, Holy365QtContent {
   verses: { verse: number; text: string }[];
   answers: string[];
   reflection: string;
+  images: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -21,7 +22,7 @@ export interface Holy365QtCreator extends Holy365Passage, Holy365QtContent {
 }
 
 const COLUMNS = `id, user_id AS "userId", version_code AS "versionCode", book::int AS book, chapter::int AS chapter,
-  verse_from::int AS "verseFrom", verse_to::int AS "verseTo", verses, title, commentary, questions, answers, reflection,
+  verse_from::int AS "verseFrom", verse_to::int AS "verseTo", verses, title, commentary, questions, answers, reflection, images,
   created_at AS "createdAt", updated_at AS "updatedAt"`;
 
 @Injectable()
@@ -73,13 +74,11 @@ export class Holy365QtRepository {
     return row?.count ?? 0;
   }
 
-  async saveAnswers(userId: number, id: number, answers: string[], reflection: string): Promise<void> {
-    await this.dataSource.query(`UPDATE holy365_qts SET answers = $3::jsonb, reflection = $4, updated_at = now() WHERE id = $1 AND user_id = $2`, [
-      id,
-      userId,
-      JSON.stringify(answers),
-      reflection,
-    ]);
+  async saveAnswers(userId: number, id: number, answers: string[], reflection: string, images: string[]): Promise<void> {
+    await this.dataSource.query(
+      `UPDATE holy365_qts SET answers = $3::jsonb, reflection = $4, images = $5::jsonb, updated_at = now() WHERE id = $1 AND user_id = $2`,
+      [id, userId, JSON.stringify(answers), reflection, JSON.stringify(images)],
+    );
   }
 
   async delete(userId: number, id: number): Promise<void> {

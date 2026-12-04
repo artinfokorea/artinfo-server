@@ -210,4 +210,5 @@ export const HOLY365_SCHEMA_STATEMENTS: string[] = [
     updated_at   TIMESTAMP NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS idx_holy365_qts_user ON holy365_qts (user_id, created_at DESC)`,
+  `ALTER TABLE holy365_qts ADD COLUMN IF NOT EXISTS images JSONB NOT NULL DEFAULT '[]'`,
 ];

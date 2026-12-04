@@ -46,5 +46,8 @@ export const Holy365Errors = {
   qtTooLong: () => new Holy365Exception('HOLY365-QT-004', '답은 3,000자, 생각 정리는 5,000자까지 쓸 수 있습니다.', HttpStatus.BAD_REQUEST),
   qtDailyLimit: () => new Holy365Exception('HOLY365-QT-005', '오늘은 QT 를 더 만들 수 없습니다. 내일 다시 만들어 주세요.', HttpStatus.TOO_MANY_REQUESTS),
   qtNotConfigured: () => new Holy365Exception('HOLY365-QT-006', 'QT 생성이 아직 설정되지 않았습니다.', HttpStatus.SERVICE_UNAVAILABLE),
+  qtInvalidImage: () =>
+    new Holy365Exception('HOLY365-QT-007', '사진을 올리지 못했습니다. JPG · PNG · WEBP · GIF, 10MB 까지 올릴 수 있습니다.', HttpStatus.BAD_REQUEST),
+  qtTooManyImages: () => new Holy365Exception('HOLY365-QT-008', '사진은 6장까지 올릴 수 있습니다.', HttpStatus.BAD_REQUEST),
   typedMismatch: () => new Holy365Exception('HOLY365-TYPING-001', '입력한 내용이 본문과 다릅니다.', HttpStatus.BAD_REQUEST),
 };

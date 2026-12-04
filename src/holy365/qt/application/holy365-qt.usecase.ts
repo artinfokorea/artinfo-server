@@ -1,4 +1,11 @@
 import { Injectable } from '@nestjs/common';
+import { randomBytes } from 'crypto';
+import * as sharp from 'sharp';
+import { ObjectCannedACL } from '@aws-sdk/client-s3';
+import { AwsS3Service } from '@/aws/s3/aws-s3.service';
+import { UploadFile } from '@/common/type/type';
+import { isAllowedAvatar } from '@/holy365/user/domain/service/holy365-avatar-policy';
+import { HOLY365_QT_IMAGE_MAX_SIDE, HOLY365_QT_MAX_IMAGES, qtImagePath, sanitizeQtImages } from '@/holy365/qt/domain/holy365-qt-images';
 import { Holy365BibleRepository } from '@/holy365/bible/infrastructure/holy365-bible.repository';
 import { Holy365QtGenerator } from '@/holy365/qt/infrastructure/holy365-qt-generator.service';
 import { Holy365QtRepository, Holy365QtRow } from '@/holy365/qt/infrastructure/holy365-qt.repository';
@@ -32,6 +39,7 @@ export class Holy365QtUseCase {
     private readonly qtRepository: Holy365QtRepository,
     private readonly bibleRepository: Holy365BibleRepository,
     private readonly generator: Holy365QtGenerator,
+    private readonly awsS3Service: AwsS3Service,
   ) {}
 
   /** 지난 QT 다음 본문을 권한다 */
@@ -79,18 +87,62 @@ export class Holy365QtUseCase {
     return this.qtRepository.list(userId, 30, before);
   }
 
-  /** 내 답과 생각 정리 저장 — 질문 수에 맞춰 정리한다 */
-  async save(userId: number, id: number, input: { answers: unknown[]; reflection: string }): Promise<Holy365QtRow> {
+  /** 사진 올리기 — 비율은 그대로, 긴 변 1600px WebP 로 줄여 저장 (QT 저장 전에 먼저 올리고 받은 주소를 save 에 넣는다) */
+  async uploadImages(userId: number, files: UploadFile[] | undefined): Promise<string[]> {
+    if (!files?.length) throw Holy365Errors.qtInvalidImage();
+    if (files.length > HOLY365_QT_MAX_IMAGES) throw Holy365Errors.qtTooManyImages();
+    if (files.some(file => !isAllowedAvatar(file.mimetype, file.size))) throw Holy365Errors.qtInvalidImage();
+
+    const urls: string[] = [];
+    for (const file of files) {
+      let image: Buffer;
+      try {
+        image = await sharp(file.buffer)
+          .rotate()
+          .resize(HOLY365_QT_IMAGE_MAX_SIDE, HOLY365_QT_IMAGE_MAX_SIDE, { fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 82 })
+          .toBuffer();
+      } catch {
+        throw Holy365Errors.qtInvalidImage();
+      }
+      const result = await this.awsS3Service.uploadStream(
+        image,
+        'image/webp',
+        qtImagePath(userId, randomBytes(6).toString('hex'), Date.now()),
+        undefined,
+        ObjectCannedACL.public_read,
+      );
+      urls.push(result!.location);
+    }
+
+    return urls;
+  }
+
+  /** 내 답 · 생각 정리 · 사진 저장 — images 를 보내지 않으면 기존 사진을 그대로 둔다. 빠진 사진은 S3 에서 지운다 */
+  async save(userId: number, id: number, input: { answers: unknown[]; reflection: string; images?: unknown }): Promise<Holy365QtRow> {
     const qt = await this.get(userId, id);
     const answers = sanitizeAnswers(input.answers, qt.questions.length);
     if (!answers || input.reflection.length > HOLY365_QT_REFLECTION_MAX) throw Holy365Errors.qtTooLong();
 
-    await this.qtRepository.saveAnswers(userId, id, answers, input.reflection);
+    const previous = qt.images ?? [];
+    let images = previous;
+    if (input.images !== undefined) {
+      if (Array.isArray(input.images) && input.images.length > HOLY365_QT_MAX_IMAGES) throw Holy365Errors.qtTooManyImages();
+      const sanitized = sanitizeQtImages(input.images, userId);
+      if (!sanitized) throw Holy365Errors.qtInvalidImage();
+      images = sanitized;
+    }
+
+    await this.qtRepository.saveAnswers(userId, id, answers, input.reflection, images);
+    const removed = previous.filter(url => !images.includes(url));
+    if (removed.length) await this.awsS3Service.deleteByUrls(removed).catch(() => undefined);
+
     return this.get(userId, id);
   }
 
   async delete(userId: number, id: number): Promise<void> {
-    await this.get(userId, id);
+    const qt = await this.get(userId, id);
     await this.qtRepository.delete(userId, id);
+    if (qt.images?.length) await this.awsS3Service.deleteByUrls(qt.images).catch(() => undefined);
   }
 }
