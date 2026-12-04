@@ -23,15 +23,18 @@ describe('passageLabel', () => {
   });
 });
 
-describe('validatePassage — 한 번에 1~40절', () => {
+describe('validatePassage — 절 수 제한 없음', () => {
   it('장 안의 범위면 통과', () => {
     expect(validatePassage({ book: 43, chapter: 3, verseFrom: 1, verseTo: 21 }, 36)).toBe(true);
   });
 
-  it('시작이 끝보다 크거나, 장을 넘거나, 40절을 넘거나, 0절이면 실패', () => {
+  it('한 장 전체도 통과 (시편 119편 176절)', () => {
+    expect(validatePassage({ book: 19, chapter: 119, verseFrom: 1, verseTo: 176 }, 176)).toBe(true);
+  });
+
+  it('시작이 끝보다 크거나, 장을 넘거나, 0절이면 실패', () => {
     expect(validatePassage({ book: 43, chapter: 3, verseFrom: 5, verseTo: 4 }, 36)).toBe(false);
     expect(validatePassage({ book: 43, chapter: 3, verseFrom: 30, verseTo: 37 }, 36)).toBe(false);
-    expect(validatePassage({ book: 19, chapter: 119, verseFrom: 1, verseTo: 41 }, 176)).toBe(false);
     expect(validatePassage({ book: 43, chapter: 3, verseFrom: 0, verseTo: 3 }, 36)).toBe(false);
   });
 
@@ -126,8 +129,8 @@ describe('장을 넘는 본문 (chapterTo)', () => {
   it('validatePassage — 장마다 절 수를 받아 전체 절 수로 판단', () => {
     // 창세기 1장 31절, 2장 25절 → 1:1-2:3 = 34절
     expect(validatePassage({ book: 1, chapter: 1, verseFrom: 1, chapterTo: 2, verseTo: 3 }, [31, 25])).toBe(true);
-    // 1:1-2:10 = 41절 → 실패
-    expect(validatePassage({ book: 1, chapter: 1, verseFrom: 1, chapterTo: 2, verseTo: 10 }, [31, 25])).toBe(false);
+    // 1:1-3:24 = 80절 → 통과 (제한 없음)
+    expect(validatePassage({ book: 1, chapter: 1, verseFrom: 1, chapterTo: 3, verseTo: 24 }, [31, 25, 24])).toBe(true);
     // 끝 장의 절 수를 넘으면 실패
     expect(validatePassage({ book: 1, chapter: 1, verseFrom: 30, chapterTo: 2, verseTo: 26 }, [31, 25])).toBe(false);
     // 시작 절이 시작 장의 절 수를 넘으면 실패
