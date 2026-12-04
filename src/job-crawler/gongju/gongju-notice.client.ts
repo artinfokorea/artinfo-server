@@ -21,7 +21,7 @@ export class GongjuNoticeClient implements GongjuNoticeGateway {
   constructor() {
     this.http = axios.create({
       timeout: jobCrawlerConfig.httpTimeoutMs,
-      headers: { 'User-Agent': jobCrawlerConfig.userAgent, 'Accept-Language': 'ko-KR,ko;q=0.9' },
+      headers: { 'User-Agent': jobCrawlerConfig.gongju.userAgent, 'Accept-Language': 'ko-KR,ko;q=0.9' },
       maxRedirects: 5,
     });
   }
