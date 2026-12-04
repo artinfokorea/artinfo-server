@@ -116,6 +116,7 @@
 - 하루 10개까지(`HOLY365-QT-005`), 키가 없으면 `HOLY365-QT-006`. 모델은 `HOLY365_QT_MODEL`(기본 `gpt-5`), 키는 기존 `OPENAI_API_KEY`.
 - 다음 본문 추천 `GET /holy365/qts/suggestion` — 지난 QT 다음 15절(장 끝이면 다음 장, 처음이면 마태복음 1장).
 - 테이블 `holy365_qts` (verses · questions · answers 는 JSONB).
+- 장을 넘는 본문 (2026-12-04): `chapterTo` (선택) — 예: 창세기 1:1-2:3. 같은 권 안, 전체 40절까지(`HOLY365-QT-001`). 컬럼 `chapter_to` (NULL = chapter), verses 항목에 `chapter` 추가, 다음 추천은 끝 장에서 이어간다.
 - 사진 (2026-12-04): `POST /holy365/qts/images` (files, 6장까지, 10MB) → 비율 유지 · 긴 변 1600px WebP 로 S3 `holy365/qt/{userId}/` 에 저장하고 주소를 돌려준다. `PUT /holy365/qts/:id` 의 `images` 로 붙인다 — 내 QT 경로 주소만(`HOLY365-QT-007`), 보내지 않으면 기존 사진 유지, 빠진 사진 · 지운 QT 의 사진은 S3 에서도 지운다. 컬럼 `holy365_qts.images` (JSONB). S3 객체는 public-read 라 주소를 아는 사람은 볼 수 있다 (피드 · 프로필 사진과 같음).
 
 ## API 요약
