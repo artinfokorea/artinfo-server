@@ -24,7 +24,10 @@
 
 ## 인증
 
-- 가입·로그인은 소셜로만 (이메일 가입·비밀번호 없음). 처음 로그인하면 자동 가입.
+- **아이디 · 비밀번호 로그인 (2026-12-03)** `POST /holy365/auths/login {loginId, password}` — `holy365_users.login_id` · `password_hash`(bcrypt, 응답에 안 나감), `sns_type='local'`. 같은 아이디로 5번 틀리면 15분 잠금(서버 메모리, `HOLY365-AUTH-018`). 틀리면 `HOLY365-AUTH-017`.
+  - 비밀번호 · 해시는 저장소에 두지 않는다. 계정은 DB 에 직접 넣는다. 해시 만들기: `node -e "require('bcrypt').hash(process.argv[1], 10).then(console.log)" '비밀번호'`. 비밀번호 변경은 `UPDATE holy365_users SET password_hash = '<해시>' WHERE login_id = '아이디'`.
+  - 계정 추가도 DB 로: `INSERT INTO holy365_users (name, sns_type, sns_id, role, login_id, password_hash) VALUES ('이름', 'local', '아이디', 'user', '아이디', '<bcrypt 해시>')`.
+- 소셜 로그인(구글)도 서버에는 남아 있다. 처음 로그인하면 자동 가입(승인 대기).
 - 소셜(웹 authorization code): 프론트가 `POST /holy365/auths/sns/:provider/authorize-url {redirectUri, state}` 로 받은 주소로 이동 → 제공자가 `{origin}/{locale}/auth/callback/{provider}?code&state` 로 돌려보냄 → 프론트가 state 확인 후 `POST /holy365/auths/sns {provider, code, redirectUri, state}` → 서버가 client secret 으로 code 교환 · 프로필 조회 · 미가입이면 가입.
   - `redirectUri` 는 도메인은 보지 않고 `/{locale}/auth/callback/{provider}` 형식만 확인 (2026-12-03) — 구글이 콘솔에 등록된 리디렉션 URI 로만 code 를 보내므로 출처 확인은 구글에 맡긴다.
 - 토큰 재발급 `POST /holy365/auths/refresh {refreshToken}` — refresh token 은 남은 기간이 7일 미만일 때만 교체(여러 탭 동시 갱신 안전). 로그아웃 `POST /holy365/auths/logout` 은 그 세션만 폐기.

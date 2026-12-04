@@ -8,6 +8,7 @@ import {
   Holy365AuthorizeUrlRequest,
   Holy365AuthorizeUrlResponse,
   Holy365DevLoginRequest,
+  Holy365PasswordLoginRequest,
   Holy365GoogleNativeLoginRequest,
   Holy365LoginResponse,
   Holy365RefreshRequest,
@@ -44,6 +45,13 @@ export class Holy365AuthController {
   })
   async googleNativeLogin(@Body() request: Holy365GoogleNativeLoginRequest) {
     const { user, auth } = await this.authUseCase.googleNativeLogin(request);
+
+    return new Holy365LoginResponse(user, auth);
+  }
+
+  @RestApiPost(Holy365LoginResponse, { path: '/login', description: '아이디 · 비밀번호 로그인 (같은 아이디로 5번 틀리면 15분 잠금)' })
+  async passwordLogin(@Body() request: Holy365PasswordLoginRequest) {
+    const { user, auth } = await this.authUseCase.passwordLogin(request);
 
     return new Holy365LoginResponse(user, auth);
   }

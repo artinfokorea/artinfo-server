@@ -40,6 +40,14 @@ export class Holy365User extends BaseEntity {
   @Column({ type: 'varchar', name: 'role', length: 16, default: 'pending' })
   role: string;
 
+  /** 아이디 · 비밀번호 로그인 계정만 (소셜 계정은 null) */
+  @Column({ type: 'varchar', name: 'login_id', length: 30, nullable: true })
+  loginId: string | null;
+
+  /** bcrypt 해시 — 응답에 내보내지 않는다 */
+  @Column({ type: 'varchar', name: 'password_hash', length: 100, nullable: true, select: false })
+  passwordHash: string | null;
+
   @CreateDateColumn({ type: 'timestamp', name: 'created_at' })
   createdAt: Date;
 

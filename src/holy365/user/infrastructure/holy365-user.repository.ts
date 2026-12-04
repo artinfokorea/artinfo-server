@@ -36,6 +36,16 @@ export class Holy365UserRepository {
     return user;
   }
 
+  /** 아이디로 찾기 — 비밀번호 해시까지 (탈퇴한 계정은 빼고) */
+  findByLoginIdWithPassword(loginId: string): Promise<Holy365User | null> {
+    return this.repository
+      .createQueryBuilder('u')
+      .addSelect('u.passwordHash')
+      .where('u.login_id = :loginId', { loginId })
+      .andWhere('u.deleted_at IS NULL')
+      .getOne();
+  }
+
   findBySns(snsType: string, snsId: string): Promise<Holy365User | null> {
     return this.repository.findOneBy({ snsType, snsId });
   }
