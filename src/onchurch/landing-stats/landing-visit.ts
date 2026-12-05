@@ -35,12 +35,6 @@ export const SPLIT_LANDING_VERSIONS: readonly { from: string; to: string; marker
   { from: 'o0m72c', to: 'lsul7s', marker: 'site', since: '2026-12-02T09:01:38Z', until: '2026-12-04T00:00:00Z' },
 ];
 
-/**
- * 시작 전 시험 방문을 지운 버전 — 기동 시 before 이전에 시작한 그 버전 방문을 지운다(이벤트도 함께). before 이후 방문은 남는다.
- * sj7tov(v3): 배포 직후 운영자가 인스타 앱에서 문자 받기를 시험한 방문이 섞여 12/05 18:03 KST 이전 기록을 비움
- */
-export const PURGED_LANDING_VERSIONS: readonly { version: string; before: string }[] = [{ version: 'sj7tov', before: '2026-12-05T09:03:00Z' }];
-
 export const MAX_EVENTS_PER_REQUEST = 30;
 export const MAX_EVENTS_PER_VISIT = 150;
 export const MAX_REQUESTS_PER_IP_HOUR = 3000;
