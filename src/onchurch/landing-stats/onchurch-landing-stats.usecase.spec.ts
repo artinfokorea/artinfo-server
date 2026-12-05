@@ -17,7 +17,12 @@ function build(opts: { role?: string; count?: number; redisDown?: boolean } = {}
     incr: opts.redisDown ? jest.fn().mockRejectedValue(new Error('down')) : jest.fn().mockResolvedValue(opts.count ?? 1),
     expire: jest.fn(),
   };
-  const useCase = new OnchurchLandingStatsUseCase(userRepository as any, repository as any, { redisClient: redis } as any);
+  const useCase = new OnchurchLandingStatsUseCase(
+    userRepository as any,
+    repository as any,
+    { redisClient: redis } as any,
+    { countRecipients: async () => 0 } as any,
+  );
   return { useCase, repository };
 }
 

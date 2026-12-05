@@ -34,7 +34,7 @@ export interface LandingStatsReport {
   /** 랜딩을 거치지 않고 가입 화면으로 바로 온 방문 */
   direct: { visitors: number; completed: number };
   /** 가입 링크 문자: 버튼을 누른 방문·문자를 받은 방문(이 버전) / 문자 링크로 돌아온 방문(버전·환경 조건과 무관, 기간·경로만) */
-  signupLink: { opened: number; sent: number; returned: number; returnedStarted: number; returnedCompleted: number };
+  signupLink: { opened: number; sent: number; returned: number; returnedStarted: number; returnedCompleted: number; signedUpByPhone?: number };
   outcomes: { outcome: string; visitors: number }[];
   steps: { key: string; label: string; visitors: number; stoppedHere: number }[];
   fields: { key: string; label: string; visitors: number; stoppedHere: number }[];
@@ -114,6 +114,17 @@ export class OnchurchLandingStatsRepository implements OnModuleInit {
     } catch (error) {
       this.logger.error(`랜딩 전환 분석 테이블 생성 실패: ${error}`);
     }
+  }
+
+  /** 기간(한국 날짜) 안에 가입한 회원의 휴대폰 번호 — 가입 링크 문자를 받았던 번호인지 맞춰 보는 데만 쓴다 */
+  async signupPhones(from: string, to: string): Promise<string[]> {
+    const rows: { phone: string }[] = await this.dataSource.query(
+      `SELECT phone FROM onchurch_users
+        WHERE deleted_at IS NULL AND phone IS NOT NULL
+          AND created_at >= ($1::date::timestamp - interval '9 hours') AND created_at < (($2::date + 1)::timestamp - interval '9 hours')`,
+      [from, to],
+    );
+    return rows.map(r => r.phone);
   }
 
   async ensureSchema(): Promise<void> {

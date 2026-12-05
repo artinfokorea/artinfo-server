@@ -2,9 +2,19 @@ import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { clientIp } from '@/activity/domain/artinfo-activity-policy';
 import { RedisRepository } from '@/common/redis/redis-repository.service';
 import { SystemService } from '@/system/service/system.service';
-import { buildSignupLinkSms, kstDay, normalizeMobile, SIGNUP_LINK_LIMITS, SIGNUP_LINK_SUBJECT } from '@/onchurch/landing-stats/signup-link';
+import {
+  buildSignupLinkSms,
+  kstDay,
+  normalizeMobile,
+  phoneDigest,
+  SIGNUP_LINK_KEEP_DAYS,
+  SIGNUP_LINK_LIMITS,
+  SIGNUP_LINK_SUBJECT,
+} from '@/onchurch/landing-stats/signup-link';
 
 const DAY_SECONDS = 86_400;
+const SENT_PREFIX = 'ONCHURCH:SIGNUP-LINK:SENT:';
+const digestSecret = () => `${process.env['JWT_TOKEN_KEY'] ?? ''}:signup-link`;
 
 export class OnchurchSignupLinkInvalidPhone extends HttpException {
   constructor() {
@@ -18,7 +28,7 @@ export class OnchurchSignupLinkTooMany extends HttpException {
   }
 }
 
-/** 비회원 공개 API — 번호는 하루 한도를 세는 Redis 키에만 하루 남고 DB 에는 저장하지 않는다 */
+/** 비회원 공개 API — 번호는 DB 에 저장하지 않는다. 하루 한도 키(하루)와, 가입 확인용 되돌릴 수 없는 값(60일)만 Redis 에 남는다 */
 @Injectable()
 export class OnchurchSignupLinkUseCase {
   private readonly logger = new Logger(OnchurchSignupLinkUseCase.name);
@@ -44,7 +54,20 @@ export class OnchurchSignupLinkUseCase {
     }
 
     await this.systemService.sendSMS(phone, buildSignupLinkSms(), SIGNUP_LINK_SUBJECT);
+    await this.redisRepository.redisClient.set(
+      `${SENT_PREFIX}${phoneDigest(phone, digestSecret())}`,
+      String(Date.now()),
+      'EX',
+      SIGNUP_LINK_KEEP_DAYS * DAY_SECONDS,
+    );
     this.logger.log(`가입 링크 문자 발송 ${phone.slice(0, 3)}****${phone.slice(-4)}`);
+  }
+
+  /** 가입한 사람들의 번호 중 가입 링크 문자를 받았던 번호의 수 */
+  async countRecipients(phones: string[]): Promise<number> {
+    if (phones.length === 0) return 0;
+    const values = await this.redisRepository.redisClient.mget(...phones.map(p => `${SENT_PREFIX}${phoneDigest(p, digestSecret())}`));
+    return values.filter(v => v !== null).length;
   }
 
   private async count(key: string): Promise<number> {
