@@ -11,7 +11,9 @@ describe('가입 링크 문자', () => {
   });
 
   it('문자는 고정 문구와 직접 칠 수 있는 짧은 주소', () => {
-    expect(buildSignupLinkSms()).toBe('[온교회] 교회 홈페이지 만들기\neverychurch.co.kr/join\nPC 주소창에 그대로 입력해도 이어서 가입하실 수 있어요.');
+    expect(buildSignupLinkSms()).toBe(
+      '[온교회] 교회 홈페이지 만들기\n\n아래 주소에서 이어서 가입하실 수 있어요.\n▶ everychurch.co.kr/join\n\nPC 주소창에 그대로 입력해도 됩니다.\n가입 후 7일 무료 체험, 이후 월 1만원',
+    );
   });
 
   it('번호 확인값은 하이픈과 무관하게 같고, 비밀값이 다르면 달라진다', () => {

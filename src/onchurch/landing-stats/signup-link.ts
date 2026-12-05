@@ -22,7 +22,15 @@ export function normalizeMobile(raw: unknown): string | null {
 
 /** 입력한 글자를 문자에 넣지 않는다 — 남에게 원하는 문구를 보내는 통로가 되지 않게 고정 문구만 쓴다 */
 export function buildSignupLinkSms(): string {
-  return `[온교회] 교회 홈페이지 만들기\n${SIGNUP_LINK_URL}\nPC 주소창에 그대로 입력해도 이어서 가입하실 수 있어요.`;
+  return [
+    '[온교회] 교회 홈페이지 만들기',
+    '',
+    '아래 주소에서 이어서 가입하실 수 있어요.',
+    `▶ ${SIGNUP_LINK_URL}`,
+    '',
+    'PC 주소창에 그대로 입력해도 됩니다.',
+    '가입 후 7일 무료 체험, 이후 월 1만원',
+  ].join('\n');
 }
 
 /** 한국 날짜(YYYY-MM-DD) — 하루 한도 키에 쓴다 */
