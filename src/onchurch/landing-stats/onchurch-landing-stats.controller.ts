@@ -6,11 +6,15 @@ import { UserSignature } from '@/common/type/type';
 import { USER_TYPE } from '@/user/entity/user.entity';
 import { OnchurchLandingStatsRequest, OnchurchLandingStatsResponse } from '@/onchurch/landing-stats/onchurch-landing-stats.dto';
 import { OnchurchLandingStatsUseCase } from '@/onchurch/landing-stats/onchurch-landing-stats.usecase';
+import { OnchurchSignupLinkUseCase } from '@/onchurch/landing-stats/onchurch-signup-link.usecase';
 
 /** 랜딩·가입 화면이 보내는 익명 방문 기록 — 인증 없음. 값은 normalizeTrack 이 거른다 */
 @RestApiController('/onchurch/landing', 'Onchurch Landing')
 export class OnchurchLandingTrackController {
-  constructor(private readonly useCase: OnchurchLandingStatsUseCase) {}
+  constructor(
+    private readonly useCase: OnchurchLandingStatsUseCase,
+    private readonly signupLink: OnchurchSignupLinkUseCase,
+  ) {}
 
   @RestApiPost(OkResponse, { path: '/track', description: '랜딩 방문 기록 (익명)' })
   async track(
@@ -19,6 +23,12 @@ export class OnchurchLandingTrackController {
     @Headers('x-forwarded-for') forwardedFor: string | undefined,
   ): Promise<OkResponse> {
     await this.useCase.track(body, userAgent, forwardedFor);
+    return new OkResponse();
+  }
+
+  @RestApiPost(OkResponse, { path: '/signup-link', description: '가입 링크를 문자로 보내기 (비회원, 하루 한도)' })
+  async sendSignupLink(@Body() body: Record<string, unknown>, @Headers('x-forwarded-for') forwardedFor: string | undefined): Promise<OkResponse> {
+    await this.signupLink.send(body?.phone, forwardedFor);
     return new OkResponse();
   }
 }

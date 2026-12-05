@@ -10,6 +10,8 @@ export const LANDING_EVENT_NAMES = [
   'click_contact',
   'click_site',
   'click_other',
+  'click_signup_link',
+  'click_signup_link_sent',
   'signup_visit',
   'signup_step',
   'signup_field',
@@ -153,6 +155,7 @@ const SOURCE_NAMES: [RegExp, string][] = [
   [/^(ig|fb|instagram|facebook|meta|threads)([._-].*)?$/, META],
   [/^kakao/, '카카오'],
   [/^daum/, '다음'],
+  [/^sms$/, '가입 링크 문자'],
 ];
 
 const REFERRER_NAMES: [RegExp, string][] = [

@@ -33,6 +33,8 @@ export interface LandingStatsReport {
   };
   /** 랜딩을 거치지 않고 가입 화면으로 바로 온 방문 */
   direct: { visitors: number; completed: number };
+  /** 가입 링크 문자: 버튼을 누른 방문·문자를 받은 방문(이 버전) / 문자 링크로 돌아온 방문(버전·환경 조건과 무관, 기간·경로만) */
+  signupLink: { opened: number; sent: number; returned: number; returnedStarted: number; returnedCompleted: number };
   outcomes: { outcome: string; visitors: number }[];
   steps: { key: string; label: string; visitors: number; stoppedHere: number }[];
   fields: { key: string; label: string; visitors: number; stoppedHere: number }[];
@@ -69,6 +71,7 @@ const VISITS_CTE = `WITH f AS (
   SELECT v.*, e.*,
     CASE
       WHEN e.completed THEN 'completed'
+      WHEN e.link_sent THEN 'link_sent'
       WHEN e.started THEN 'signup_left'
       WHEN e.clicked THEN 'clicked_only'
       WHEN e.contacted THEN 'contacted'
@@ -84,6 +87,7 @@ const VISITS_CTE = `WITH f AS (
       COALESCE(bool_or(name = 'signup_step'), false) AS started,
       COALESCE(bool_or(name = 'click_signup'), false) AS clicked,
       COALESCE(bool_or(name = 'click_contact'), false) AS contacted,
+      COALESCE(bool_or(name = 'click_signup_link_sent'), false) AS link_sent,
       COALESCE(bool_or(name = 'click_site'), false) AS viewed_site,
       COUNT(*) FILTER (WHERE name = 'section_view') AS section_count,
       MIN(created_at) FILTER (WHERE name = 'click_signup') AS clicked_at,
@@ -243,11 +247,27 @@ export class OnchurchLandingStatsRepository implements OnModuleInit {
       base,
     );
 
+    const [linkUse] = await query<{ opened: number; sent: number }>(`SELECT
+        (COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM onchurch_landing_events e WHERE e.visit_id = f.id AND e.name = 'click_signup_link')))::int AS opened,
+        (COUNT(*) FILTER (WHERE f.link_sent))::int AS sent
+      FROM f`);
+    const [linkReturn] = await this.dataSource.query(
+      `SELECT COUNT(*)::int AS returned,
+              (COUNT(*) FILTER (WHERE EXISTS (
+                SELECT 1 FROM onchurch_landing_events e WHERE e.visit_id = v.id AND e.name = 'signup_step')))::int AS "returnedStarted",
+              (COUNT(*) FILTER (WHERE EXISTS (
+                SELECT 1 FROM onchurch_landing_events e WHERE e.visit_id = v.id AND e.name = 'signup_complete')))::int AS "returnedCompleted"
+         FROM onchurch_landing_visits v
+        WHERE v.started_at >= ($1::date::timestamp ${KST}) AND v.started_at < (($2::date + 1)::timestamp ${KST}) AND v.channel = '가입 링크 문자'`,
+      [params[0], params[1]],
+    );
+
     return {
       trackingSince: since?.trackingSince ?? null,
       options: await this.options(filter),
       summary,
       direct,
+      signupLink: { ...linkUse, ...linkReturn },
       outcomes: await query(`SELECT outcome, COUNT(*)::int AS visitors FROM f GROUP BY outcome`),
       steps: await query(this.progressSql('signup_step')),
       fields: await query(this.progressSql('signup_field')),
