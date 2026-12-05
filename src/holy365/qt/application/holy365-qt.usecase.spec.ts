@@ -17,6 +17,7 @@ function setup(options: { reply?: string | null; configured?: boolean; todayCoun
         answers: creator.questions.map(() => ''),
         reflection: '',
         images: [] as string[],
+        tags: [] as string[],
         createdAt: new Date(),
         updatedAt: new Date(),
       };
@@ -24,11 +25,17 @@ function setup(options: { reply?: string | null; configured?: boolean; todayCoun
       return row;
     },
     findMine: async (userId: number, id: number) => rows.find(row => row.id === id && row.userId === userId) ?? null,
-    list: async (userId: number) => rows.filter(row => row.userId === userId).reverse(),
+    list: async (userId: number, _limit: number, _before?: number, tag?: string) =>
+      rows.filter(row => row.userId === userId && (!tag || row.tags.includes(tag))).reverse(),
+    tags: async (userId: number) => {
+      const counts = new Map<string, number>();
+      rows.filter(row => row.userId === userId).forEach(row => row.tags.forEach(tag => counts.set(tag, (counts.get(tag) ?? 0) + 1)));
+      return [...counts].map(([tag, count]) => ({ tag, count }));
+    },
     latest: async (userId: number) => rows.filter(row => row.userId === userId).at(-1) ?? null,
     countSince: async () => options.todayCount ?? 0,
-    saveAnswers: async (userId: number, id: number, answers: string[], reflection: string, images: string[]) => {
-      Object.assign(rows.find(row => row.id === id && row.userId === userId)!, { answers, reflection, images });
+    saveAnswers: async (userId: number, id: number, answers: string[], reflection: string, images: string[], tags: string[]) => {
+      Object.assign(rows.find(row => row.id === id && row.userId === userId)!, { answers, reflection, images, tags });
     },
     delete: async (userId: number, id: number) => {
       const index = rows.findIndex(row => row.id === id && row.userId === userId);
@@ -218,5 +225,54 @@ describe('Holy365QtUseCase.create — 장을 넘는 본문', () => {
     const { useCase } = setup();
     await useCase.create(1, { book: 43, chapter: 3, verseFrom: 35, chapterTo: 4, verseTo: 2 });
     expect(await useCase.suggestion(1)).toEqual({ book: 43, chapter: 4, verseFrom: 3, verseTo: 17, verseCount: 25 });
+  });
+});
+
+describe('Holy365QtUseCase — 해시태그', () => {
+  it('태그를 정리해 저장한다 (# 떼기 · 중복 빼기)', async () => {
+    const { useCase } = setup();
+    const qt = await useCase.create(1, JOHN_3);
+    const saved = await useCase.save(1, qt.id, { answers: [], reflection: '', tags: ['#감사', '은혜', '감사'] });
+    expect(saved.tags).toEqual(['감사', '은혜']);
+  });
+
+  it('tags 를 보내지 않으면 기존 태그를 그대로 둔다', async () => {
+    const { useCase } = setup();
+    const qt = await useCase.create(1, JOHN_3);
+    await useCase.save(1, qt.id, { answers: [], reflection: '', tags: ['감사'] });
+    const saved = await useCase.save(1, qt.id, { answers: ['답'], reflection: '' });
+    expect(saved.tags).toEqual(['감사']);
+  });
+
+  it('쓸 수 없는 태그나 10개 초과는 HOLY365-QT-009', async () => {
+    const { useCase } = setup();
+    const qt = await useCase.create(1, JOHN_3);
+    expect(await codeOf(useCase.save(1, qt.id, { answers: [], reflection: '', tags: ['감사!'] }))).toBe('HOLY365-QT-009');
+    const eleven = Array.from({ length: 11 }, (_, i) => `t${i}`);
+    expect(await codeOf(useCase.save(1, qt.id, { answers: [], reflection: '', tags: eleven }))).toBe('HOLY365-QT-009');
+  });
+
+  it('목록을 태그로 거른다 (#Grace 로 찾아도 grace)', async () => {
+    const { useCase } = setup();
+    const a = await useCase.create(1, JOHN_3);
+    await useCase.create(1, JOHN_3);
+    await useCase.save(1, a.id, { answers: [], reflection: '', tags: ['grace'] });
+
+    expect((await useCase.list(1, undefined, '#Grace')).map(row => row.id)).toEqual([a.id]);
+    expect(await useCase.list(1, undefined, '감사!')).toEqual([]);
+  });
+
+  it('내 태그 목록 — 많이 쓴 순, 같으면 가나다순', async () => {
+    const { useCase } = setup();
+    const a = await useCase.create(1, JOHN_3);
+    const b = await useCase.create(1, JOHN_3);
+    await useCase.save(1, a.id, { answers: [], reflection: '', tags: ['은혜', '감사'] });
+    await useCase.save(1, b.id, { answers: [], reflection: '', tags: ['감사', '기도'] });
+
+    expect(await useCase.tags(1)).toEqual([
+      { tag: '감사', count: 2 },
+      { tag: '기도', count: 1 },
+      { tag: '은혜', count: 1 },
+    ]);
   });
 });

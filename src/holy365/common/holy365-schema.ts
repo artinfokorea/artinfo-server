@@ -213,4 +213,6 @@ export const HOLY365_SCHEMA_STATEMENTS: string[] = [
   `ALTER TABLE holy365_qts ADD COLUMN IF NOT EXISTS images JSONB NOT NULL DEFAULT '[]'`,
   // 장을 넘는 본문의 끝 장 (NULL 이면 chapter 와 같다 — 예전 QT)
   `ALTER TABLE holy365_qts ADD COLUMN IF NOT EXISTS chapter_to SMALLINT`,
+  // 해시태그 — 정리된 태그 배열 (# 없이, 영문 소문자)
+  `ALTER TABLE holy365_qts ADD COLUMN IF NOT EXISTS tags JSONB NOT NULL DEFAULT '[]'`,
 ];

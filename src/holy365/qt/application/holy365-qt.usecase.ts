@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { isValidChapter } from '@/holy365/bible/domain/holy365-books';
+import { normalizeQtTag, normalizeQtTags } from '@/holy365/qt/domain/holy365-qt-tags';
 import { randomBytes } from 'crypto';
 import * as sharp from 'sharp';
 import { ObjectCannedACL } from '@aws-sdk/client-s3';
@@ -100,8 +101,17 @@ export class Holy365QtUseCase {
     return qt;
   }
 
-  list(userId: number, before?: number): Promise<Holy365QtRow[]> {
-    return this.qtRepository.list(userId, 30, before);
+  /** 내 QT 목록 — tag 를 주면 그 태그가 붙은 것만 (#Grace 로 찾아도 grace) */
+  async list(userId: number, before?: number, tag?: string): Promise<Holy365QtRow[]> {
+    if (tag === undefined || tag === '') return this.qtRepository.list(userId, 30, before);
+    const normalized = normalizeQtTag(tag);
+    return normalized ? this.qtRepository.list(userId, 30, before, normalized) : [];
+  }
+
+  /** 내 태그 — 많이 쓴 순, 같으면 가나다순 */
+  async tags(userId: number): Promise<{ tag: string; count: number }[]> {
+    const rows = await this.qtRepository.tags(userId);
+    return [...rows].sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, 'ko'));
   }
 
   /** 사진 올리기 — 비율은 그대로, 긴 변 1600px WebP 로 줄여 저장 (QT 저장 전에 먼저 올리고 받은 주소를 save 에 넣는다) */
@@ -135,8 +145,8 @@ export class Holy365QtUseCase {
     return urls;
   }
 
-  /** 내 답 · 생각 정리 · 사진 저장 — images 를 보내지 않으면 기존 사진을 그대로 둔다. 빠진 사진은 S3 에서 지운다 */
-  async save(userId: number, id: number, input: { answers: unknown[]; reflection: string; images?: unknown }): Promise<Holy365QtRow> {
+  /** 내 답 · 생각 정리 · 사진 · 태그 저장 — images · tags 를 보내지 않으면 기존 값을 그대로 둔다. 빠진 사진은 S3 에서 지운다 */
+  async save(userId: number, id: number, input: { answers: unknown[]; reflection: string; images?: unknown; tags?: unknown }): Promise<Holy365QtRow> {
     const qt = await this.get(userId, id);
     const answers = sanitizeAnswers(input.answers, qt.questions.length);
     if (!answers || input.reflection.length > HOLY365_QT_REFLECTION_MAX) throw Holy365Errors.qtTooLong();
@@ -150,7 +160,14 @@ export class Holy365QtUseCase {
       images = sanitized;
     }
 
-    await this.qtRepository.saveAnswers(userId, id, answers, input.reflection, images);
+    let tags = qt.tags ?? [];
+    if (input.tags !== undefined) {
+      const normalized = normalizeQtTags(input.tags);
+      if (!normalized) throw Holy365Errors.qtInvalidTags();
+      tags = normalized;
+    }
+
+    await this.qtRepository.saveAnswers(userId, id, answers, input.reflection, images, tags);
     const removed = previous.filter(url => !images.includes(url));
     if (removed.length) await this.awsS3Service.deleteByUrls(removed).catch(() => undefined);
 
