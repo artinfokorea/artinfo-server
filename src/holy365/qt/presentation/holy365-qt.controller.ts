@@ -33,6 +33,15 @@ export class Holy365SaveQtRequest {
   @IsArray()
   @ApiProperty({ required: false, type: [String], description: 'POST /qts/images 로 받은 주소 (6장까지). 보내지 않으면 기존 사진 유지' })
   images?: unknown[];
+
+  @IsOptional()
+  @IsArray()
+  @ApiProperty({ required: false, type: [String], description: '해시태그 (# 없어도 됨, 10개까지, 20자까지). 보내지 않으면 기존 태그 유지' })
+  tags?: unknown[];
+}
+
+export class Holy365QtTagsResponse {
+  @ApiProperty({ description: '[{ tag, count }] — 많이 쓴 순' }) tags: { tag: string; count: number }[];
 }
 
 export class Holy365QtImagesResponse {
@@ -41,6 +50,7 @@ export class Holy365QtImagesResponse {
 
 export class Holy365QtListQuery {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @ApiProperty({ required: false, description: '이 id 보다 오래된 것 (다음 페이지)' }) before?: number;
+  @IsOptional() @IsString() @MaxLength(40) @ApiProperty({ required: false, description: '이 해시태그가 붙은 것만 (# 없어도 됨)' }) tag?: string;
 }
 
 export class Holy365QtResponse {
@@ -59,6 +69,7 @@ export class Holy365QtResponse {
   @ApiProperty({ type: [String] }) answers: string[];
   @ApiProperty() reflection: string;
   @ApiProperty({ type: [String] }) images: string[];
+  @ApiProperty({ type: [String], description: '해시태그 (# 없이)' }) tags: string[];
   @ApiProperty() createdAt: Date;
   @ApiProperty() updatedAt: Date;
 
@@ -78,6 +89,7 @@ export class Holy365QtResponse {
     this.answers = row.answers;
     this.reflection = row.reflection;
     this.images = row.images ?? [];
+    this.tags = row.tags ?? [];
     this.createdAt = row.createdAt;
     this.updatedAt = row.updatedAt;
   }
@@ -88,6 +100,7 @@ export class Holy365QtSummary {
   @ApiProperty() reference: string;
   @ApiProperty() title: string;
   @ApiProperty({ description: '답이나 생각을 하나라도 썼는지' }) written: boolean;
+  @ApiProperty({ type: [String] }) tags: string[];
   @ApiProperty() createdAt: Date;
 
   constructor(row: Holy365QtRow) {
@@ -95,6 +108,7 @@ export class Holy365QtSummary {
     this.reference = passageLabel(row);
     this.title = row.title;
     this.written = row.answers.some(answer => answer.trim()) || !!row.reflection.trim();
+    this.tags = row.tags ?? [];
     this.createdAt = row.createdAt;
   }
 }
@@ -117,9 +131,14 @@ export class Holy365QtSuggestionResponse {
 export class Holy365QtController {
   constructor(private readonly qtUseCase: Holy365QtUseCase) {}
 
-  @RestApiGet(Holy365QtListResponse, { path: '', description: '내 QT 목록 (최근 순, 30개씩)' })
+  @RestApiGet(Holy365QtListResponse, { path: '', description: '내 QT 목록 (최근 순, 30개씩, ?tag= 로 해시태그 거르기)' })
   async list(@Holy365User() user: Holy365Signature, @Query() query: Holy365QtListQuery) {
-    return { qts: (await this.qtUseCase.list(user.id, query.before)).map(row => new Holy365QtSummary(row)) };
+    return { qts: (await this.qtUseCase.list(user.id, query.before, query.tag)).map(row => new Holy365QtSummary(row)) };
+  }
+
+  @RestApiGet(Holy365QtTagsResponse, { path: '/tags', description: '내 해시태그 — 많이 쓴 순' })
+  async tags(@Holy365User() user: Holy365Signature) {
+    return { tags: await this.qtUseCase.tags(user.id) };
   }
 
   @RestApiGet(Holy365QtSuggestionResponse, { path: '/suggestion', description: '다음 QT 본문 추천 — 지난 QT 다음 15절' })

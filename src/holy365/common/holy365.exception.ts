@@ -48,6 +48,7 @@ export const Holy365Errors = {
   qtNotConfigured: () => new Holy365Exception('HOLY365-QT-006', 'QT 생성이 아직 설정되지 않았습니다.', HttpStatus.SERVICE_UNAVAILABLE),
   qtInvalidImage: () =>
     new Holy365Exception('HOLY365-QT-007', '사진을 올리지 못했습니다. JPG · PNG · WEBP · GIF, 10MB 까지 올릴 수 있습니다.', HttpStatus.BAD_REQUEST),
+  qtInvalidTags: () => new Holy365Exception('HOLY365-QT-009', '해시태그는 글자 · 숫자 · _ 로 20자까지, 10개까지 붙일 수 있습니다.', HttpStatus.BAD_REQUEST),
   qtTooManyImages: () => new Holy365Exception('HOLY365-QT-008', '사진은 6장까지 올릴 수 있습니다.', HttpStatus.BAD_REQUEST),
   typedMismatch: () => new Holy365Exception('HOLY365-TYPING-001', '입력한 내용이 본문과 다릅니다.', HttpStatus.BAD_REQUEST),
 };

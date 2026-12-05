@@ -117,6 +117,7 @@
 - 다음 본문 추천 `GET /holy365/qts/suggestion` — 지난 QT 다음 15절(장 끝이면 다음 장, 처음이면 마태복음 1장).
 - 테이블 `holy365_qts` (verses · questions · answers 는 JSONB).
 - 장을 넘는 본문 (2026-12-04): `chapterTo` (선택) — 예: 창세기 1:1-2:3. 같은 권 안, 절 수 제한 없음(권 · 장 범위가 틀리면 `HOLY365-QT-001`). 컬럼 `chapter_to` (NULL = chapter), verses 항목에 `chapter` 추가, 다음 추천은 끝 장에서 이어간다.
+- 해시태그 (2026-12-05): `PUT /holy365/qts/:id` 의 `tags` (선택, 보내지 않으면 유지) — `#`·공백을 떼고 영문 소문자, 글자·숫자·_ 20자까지, 10개까지(`HOLY365-QT-009`). `GET /holy365/qts?tag=` 로 거르기, `GET /holy365/qts/tags` 로 내 태그와 수. 컬럼 `holy365_qts.tags` (JSONB).
 - 사진 (2026-12-04): `POST /holy365/qts/images` (files, 6장까지, 10MB) → 비율 유지 · 긴 변 1600px WebP 로 S3 `holy365/qt/{userId}/` 에 저장하고 주소를 돌려준다. `PUT /holy365/qts/:id` 의 `images` 로 붙인다 — 내 QT 경로 주소만(`HOLY365-QT-007`), 보내지 않으면 기존 사진 유지, 빠진 사진 · 지운 QT 의 사진은 S3 에서도 지운다. 컬럼 `holy365_qts.images` (JSONB). S3 객체는 public-read 라 주소를 아는 사람은 볼 수 있다 (피드 · 프로필 사진과 같음).
 
 ## API 요약
