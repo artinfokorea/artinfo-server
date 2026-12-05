@@ -6,6 +6,7 @@ import {
   LandingTrack,
   MAX_EVENTS_PER_VISIT,
   MERGED_LANDING_VERSIONS,
+  PURGED_LANDING_VERSIONS,
   RETENTION_DAYS,
   SPLIT_LANDING_VERSIONS,
 } from '@/onchurch/landing-stats/landing-visit';
@@ -160,6 +161,20 @@ export class OnchurchLandingStatsRepository implements OnModuleInit {
     )`);
     for (const [from, to] of MERGED_LANDING_VERSIONS) await this.mergeVersion(from, to);
     for (const split of SPLIT_LANDING_VERSIONS) await this.splitVersion(split);
+    for (const purge of PURGED_LANDING_VERSIONS) await this.purgeVersion(purge);
+  }
+
+  /** 이미 지웠으면 아무것도 지우지 않는다. 버전이 처음 보인 때도 before 로 맞춘다 */
+  private async purgeVersion({ version, before }: (typeof PURGED_LANDING_VERSIONS)[number]): Promise<void> {
+    const removed: unknown[] = await this.dataSource.query(
+      `DELETE FROM onchurch_landing_visits WHERE landing_version = $1 AND started_at < $2::timestamptz RETURNING id`,
+      [version, before],
+    );
+    await this.dataSource.query(`UPDATE onchurch_landing_versions SET first_seen_at = $2::timestamptz WHERE version = $1 AND first_seen_at < $2::timestamptz`, [
+      version,
+      before,
+    ]);
+    if (removed.length > 0) this.logger.log(`전환 버전 ${version}: ${before} 이전 방문 ${removed.length}건 지움`);
   }
 
   /** 한 문장이라 중간에 실패하면 전부 되돌아가고, 이미 옮겼으면 아무것도 바꾸지 않는다 */
