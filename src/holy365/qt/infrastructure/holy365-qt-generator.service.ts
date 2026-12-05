@@ -13,20 +13,26 @@ export class Holy365QtGenerator {
 
   async complete(system: string, user: string): Promise<string | null> {
     if (!this.isConfigured()) return null;
-    this.client ??= new OpenAI({ apiKey: process.env['OPENAI_API_KEY'], maxRetries: 2, timeout: 120_000 });
+    // 긴 본문(여러 장)은 응답이 오래 걸린다 — 한 번에 5분까지 기다리고, 시간 초과 뒤 같은 요청을 또 오래 기다리지 않게 재시도는 한 번만
+    this.client ??= new OpenAI({ apiKey: process.env['OPENAI_API_KEY'], maxRetries: 1, timeout: 300_000 });
+    const startedAt = Date.now();
 
     try {
       const response = await this.client.chat.completions.create({
         model: process.env['HOLY365_QT_MODEL'] || 'gpt-5',
+        // 해설 · 질문은 깊은 추론보다 본문을 따라가는 글쓰기라 low 로 충분하고 훨씬 빠르다 (기본 medium 은 70절에 3분 넘게 걸렸다)
+        reasoning_effort: 'low',
         response_format: { type: 'json_object' },
         messages: [
           { role: 'system', content: system },
           { role: 'user', content: user },
         ],
       });
-      return response.choices[0]?.message?.content ?? null;
+      const choice = response.choices[0];
+      if (choice?.finish_reason !== 'stop') this.logger.warn(`holy365 QT generation finished with ${choice?.finish_reason} after ${Date.now() - startedAt}ms`);
+      return choice?.message?.content ?? null;
     } catch (error) {
-      this.logger.error(`holy365 QT generation failed: ${error instanceof Error ? error.message : String(error)}`);
+      this.logger.error(`holy365 QT generation failed after ${Date.now() - startedAt}ms: ${error instanceof Error ? error.message : String(error)}`);
       return null;
     }
   }
