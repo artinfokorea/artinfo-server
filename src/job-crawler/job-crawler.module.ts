@@ -30,6 +30,8 @@ import { SeosanNoticeClient } from './seosan/seosan-notice.client';
 import { JobCrawlerScheduler } from './scheduler/job-crawler.scheduler';
 import { JOB_SOURCE_CRAWLERS, JobSourceCrawler } from './source/job-source';
 import { JobSourceSupport } from './source/job-source.support';
+import { UijeongbuChoirJobCrawler } from './uijeongbu/uijeongbu-choir-job.crawler';
+import { UijeongbuNoticeClient } from './uijeongbu/uijeongbu-notice.client';
 import { UlsanNoticeClient } from './ulsan/ulsan-notice.client';
 import { UlsanPhilharmonicJobCrawler } from './ulsan/ulsan-philharmonic-job.crawler';
 import { SchedulerLockModule } from '@/common/scheduler/scheduler-lock.module';
@@ -67,6 +69,8 @@ import { SchedulerLockModule } from '@/common/scheduler/scheduler-lock.module';
     SejongArtsJobCrawler,
     GongjuNoticeClient,
     GongjuPhilharmonicJobCrawler,
+    UijeongbuNoticeClient,
+    UijeongbuChoirJobCrawler,
     {
       provide: JOB_SOURCE_CRAWLERS,
       useFactory: (...sources: JobSourceCrawler[]) => sources,
@@ -81,6 +85,7 @@ import { SchedulerLockModule } from '@/common/scheduler/scheduler-lock.module';
         ChuncheonPhilharmonicJobCrawler,
         SejongArtsJobCrawler,
         GongjuPhilharmonicJobCrawler,
+        UijeongbuChoirJobCrawler,
       ],
     },
   ],

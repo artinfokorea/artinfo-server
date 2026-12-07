@@ -211,6 +211,19 @@ export const jobCrawlerConfig = {
     imageUrl: env('JOB_CRAWLER_SEJONG_IMAGE_URL', ''),
     imageFile: 'assets/job-crawler/sejong.png',
   },
+  uijeongbu: {
+    /** 의정부문화관광재단 모바일 채용공고. 목록·상세는 EUC-KR. */
+    listUrl: 'https://www.uac.or.kr/mobile/community_4.php',
+    maxListPages: Number(env('JOB_CRAWLER_UIJEONGBU_MAX_PAGES', '20')),
+    companyName: '의정부시립합창단',
+    youthCompanyName: '의정부시립소년소녀합창단',
+    address: '경기 의정부시 의정로 1',
+    addressDetail: '의정부예술의전당',
+    imageUrl: env(
+      'JOB_CRAWLER_UIJEONGBU_IMAGE_URL',
+      'https://artinfo.s3.ap-northeast-2.amazonaws.com/prod/upload/9896/images/20250308/original/ZEDTF5D8hQ5.1741430081558.png',
+    ),
+  },
   gongju: {
     /**
      * 공주시충남교향악단 공지사항 (공주시 누리집 eGov 게시판).
