@@ -175,8 +175,16 @@ export function pickRelated<T extends RelatedCandidate>(source: RelatedCandidate
     const reason = REASON_ORDER.find(r => reasons.includes(r)) as RelatedReason;
     picks.push({ candidate, score, reason, distance: Math.abs(candidate.startAt.getTime() - source.startAt.getTime()) });
   }
+  // 도시만 다른 투어 공연이 자리를 다 차지하지 않게, 정렬한 뒤 같은 제목은 가장 앞(점수 높은) 하나만 남긴다
+  const titles = new Set<string>();
   return picks
     .sort((a, b) => b.score - a.score || a.distance - b.distance)
+    .filter(pick => {
+      const title = normalizedTitle(pick.candidate.title);
+      if (titles.has(title)) return false;
+      titles.add(title);
+      return true;
+    })
     .slice(0, limit)
     .map(({ candidate, score, reason }) => ({ candidate, score, reason }));
 }

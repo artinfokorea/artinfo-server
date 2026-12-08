@@ -82,6 +82,21 @@ describe('pickRelated', () => {
     expect(result.map(r => r.candidate.id)).toEqual([10, 9]);
   });
 
+  it('후보끼리 제목이 같으면(도시만 다른 투어 공연) 점수가 가장 높은 하나만 남긴다', () => {
+    const film = base({ id: 1, title: '지브리 & 디즈니 영화음악 오케스트라 콘서트 [익산]', cast: '김유원', provinceId: 5 });
+    const result = pickRelated(
+      film,
+      [
+        base({ id: 2, title: '크리스마스 영화음악 & 캐롤 FESTA [부산]', cast: '김유원' }),
+        base({ id: 3, title: '크리스마스 영화음악 & 캐롤 FESTA [대구]', cast: '김유원', provinceId: 5 }),
+        base({ id: 4, title: '크리스마스 영화음악 &  캐롤 FESTA [부천]', cast: '김유원' }),
+        base({ id: 5, title: '지브리 & 디즈니 영화음악 FESTA [부산]', cast: '김유원' }),
+      ],
+      4,
+    );
+    expect(result.map(r => r.candidate.id)).toEqual([3, 5]);
+  });
+
   it('장르 키워드가 겹치면 비슷한 공연, 개수만큼 자른다', () => {
     const piano = base({ id: 1, title: '봄의 피아노 리사이틀' });
     const result = pickRelated(
