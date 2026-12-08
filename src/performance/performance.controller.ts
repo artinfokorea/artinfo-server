@@ -1,7 +1,7 @@
 import { RestApiController, RestApiDelete, RestApiGet, RestApiPost, RestApiPut } from '@/common/decorator/rest-api';
 import { PerformanceService } from '@/performance/performance.service';
 import { PerformancesResponse } from '@/performance/dto/response/performances.response';
-import { Body, Param, ParseIntPipe, Query } from '@nestjs/common';
+import { Body, DefaultValuePipe, Param, ParseIntPipe, Query } from '@nestjs/common';
 import { GetPerformancesRequest } from '@/performance/dto/request/get-performances.request';
 import { PerformanceDetailResponse } from '@/performance/dto/response/performance-detail.response';
 import { OkResponse } from '@/common/response/ok.response';
@@ -15,6 +15,7 @@ import { PerformanceAreasResponse } from '@/performance/dto/response/performance
 import { PerformanceAreaService } from '@/performance/performance-area.service';
 import { GetPerformanceAreasRequest } from '@/performance/dto/request/get-performance-areas.request';
 import { CountPerformancesResponse } from '@/performance/dto/response/count-performances.response';
+import { RelatedPerformancesResponse } from '@/performance/dto/response/related-performances.response';
 
 @RestApiController('/performances', 'Performance')
 export class PerformanceController {
@@ -30,7 +31,11 @@ export class PerformanceController {
   }
 
   @RestApiPut(OkResponse, { path: '/:performanceId', description: '공연 수정', auth: [USER_TYPE.CLIENT] })
-  async editPerformance(@AuthSignature() signature: UserSignature, @Param('performanceId', ParseIntPipe) performanceId: number, @Body() request: EditPerformanceRequest) {
+  async editPerformance(
+    @AuthSignature() signature: UserSignature,
+    @Param('performanceId', ParseIntPipe) performanceId: number,
+    @Body() request: EditPerformanceRequest,
+  ) {
     await this.performanceService.editPerformance(request.toCommand(signature.id, performanceId));
     return new OkResponse();
   }
@@ -63,6 +68,18 @@ export class PerformanceController {
   async test() {
     await this.performanceService.scrapPerformances();
     return new OkResponse();
+  }
+
+  @RestApiGet(RelatedPerformancesResponse, {
+    path: '/:performanceId/related',
+    description: '연관 공연 — 같은 출연자·공연장·시리즈·주최·장르·지역 순 (size 1~12, 기본 4)',
+  })
+  async getRelatedPerformances(
+    @Param('performanceId', ParseIntPipe) performanceId: number,
+    @Query('size', new DefaultValuePipe(4), ParseIntPipe) size: number,
+  ) {
+    const picks = await this.performanceService.getRelatedPerformances(performanceId, Math.min(12, Math.max(1, size)));
+    return new RelatedPerformancesResponse(picks);
   }
 
   @RestApiGet(PerformanceDetailResponse, { path: '/:performanceId', description: '공연 단건 조회' })

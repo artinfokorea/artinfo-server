@@ -12,6 +12,8 @@ import { PerformanceCounter } from '@/performance/repository/operation/performan
 import * as xml2js from 'xml2js';
 import axios from 'axios';
 import { In } from 'typeorm';
+import { castNames, genreKeywords, pickRelated, RelatedPick, seriesKey } from '@/performance/domain/related-performance';
+import { PerformanceNotFound } from '@/performance/performance.exception';
 
 @Injectable()
 export class PerformanceService {
@@ -51,6 +53,21 @@ export class PerformanceService {
     const totalCount = await this.performanceRepository.countPerformances(query.toCounter());
 
     return { items: performances, totalCount: totalCount };
+  }
+
+  /** 연관 공연 — 같은 출연자·공연장·시리즈·주최·장르·지역 순으로 점수를 매겨 size 개 (끝난 공연·같은 제목 회차 제외) */
+  async getRelatedPerformances(
+    performanceId: number,
+    size: number,
+  ): Promise<RelatedPick<Performance & { areaId: number | null; provinceId: number | null }>[]> {
+    const source = await this.performanceRepository.findOne({ relations: ['area', 'area.province'], where: { id: performanceId } });
+    if (!source) throw new PerformanceNotFound();
+    // 시리즈면 콜론·대괄호 앞 원문(예: "클래식 온")으로도 제목을 찾는다
+    const seriesPrefix = seriesKey(source.title) ? source.title.split(/[:[]/)[0].trim() : null;
+    const keywords = [...(seriesPrefix ? [seriesPrefix] : []), ...genreKeywords(source.title)];
+    const candidates = await this.performanceRepository.findRelatedCandidates(source, { castNames: castNames(source.cast), keywords });
+    const flatten = (p: Performance) => Object.assign(p, { areaId: p.area?.id ?? null, provinceId: p.area?.province?.id ?? null });
+    return pickRelated(flatten(source), candidates.map(flatten), size);
   }
 
   getPerformance(performanceId: number) {
