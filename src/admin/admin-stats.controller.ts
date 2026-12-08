@@ -7,6 +7,7 @@ import {
   AdminBreakdownResponse,
   AdminDailyResponse,
   AdminEngagementResponse,
+  AdminExplorationResponse,
   AdminOverviewResponse,
   AdminVisitorsResponse,
 } from '@/admin/dto/admin-stats.response';
@@ -55,5 +56,14 @@ export class AdminStatsController {
   @ApiOkResponse({ type: AdminVisitorsResponse })
   visitors(@Query('day') day?: string, @Query('offset') offset?: string): Promise<AdminVisitorsResponse> {
     return this.adminStatsService.visitors(day, offset === undefined ? undefined : Number(offset));
+  }
+
+  @Get('/exploration')
+  @ApiOperation({ summary: '관리자 — 콩쿠르·공연 상세 탐색(한 페이지 이탈·상세 2개 이상·상세→상세 이동) 일별 추이와 변경일 전후 비교' })
+  @ApiQuery({ name: 'days', required: false, type: Number, description: '일별 추이 기간 (기본 30, 7~90)' })
+  @ApiQuery({ name: 'pivot', required: false, type: String, description: '변경일 YYYY-MM-DD — 이날부터 오늘까지와 바로 앞 같은 길이를 비교' })
+  @ApiOkResponse({ type: AdminExplorationResponse })
+  exploration(@Query('days') days?: string, @Query('pivot') pivot?: string): Promise<AdminExplorationResponse> {
+    return this.adminStatsService.exploration(days === undefined ? undefined : Number(days), pivot);
   }
 }

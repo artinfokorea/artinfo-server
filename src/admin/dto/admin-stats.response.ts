@@ -130,3 +130,36 @@ export class AdminVisitorsResponse {
   @ApiProperty({ type: Number }) total: number;
   @ApiProperty({ type: [VisitorRowResponse] }) visitors: VisitorRowResponse[];
 }
+
+class ExplorationPointResponse {
+  @ApiProperty({ type: String, description: '한국 날짜 YYYY-MM-DD' }) date: string;
+  @ApiProperty({ type: Number, description: '상세를 1개 이상 본 방문 (방문자 × 날짜)' }) visitors: number;
+  @ApiProperty({ type: Number, description: '상세 한 페이지만 보고 나간 방문' }) singlePage: number;
+  @ApiProperty({ type: Number, description: '같은 섹션 상세를 2개 이상 본 방문' }) multiDetail: number;
+  @ApiProperty({ type: Number, description: '목록을 거치지 않고 상세 → 상세로 넘어간 방문 (추천 클릭 대리 지표)' }) hopped: number;
+  @ApiProperty({ type: Number, description: '본 상세 수 합' }) details: number;
+}
+
+class ExplorationSummaryResponse {
+  @ApiProperty({ type: String }) from: string;
+  @ApiProperty({ type: String }) to: string;
+  @ApiProperty({ type: Number }) visitors: number;
+  @ApiProperty({ type: Number, nullable: true, description: '한 페이지 이탈률 % (방문 없으면 null)' }) singlePageRate: number | null;
+  @ApiProperty({ type: Number, nullable: true, description: '상세 2개 이상 본 비율 %' }) multiDetailRate: number | null;
+  @ApiProperty({ type: Number, nullable: true, description: '상세 → 상세 바로 이동 비율 %' }) hopRate: number | null;
+  @ApiProperty({ type: Number, nullable: true, description: '방문당 본 상세 수' }) avgDetails: number | null;
+}
+
+class ExplorationSectionResponse {
+  @ApiProperty({ type: String, description: 'competitions | performances' }) section: string;
+  @ApiProperty({ type: ExplorationSummaryResponse, description: '조회 기간 전체' }) total: ExplorationSummaryResponse;
+  @ApiProperty({ type: ExplorationSummaryResponse, nullable: true, description: '변경 전 (변경일 앞 같은 길이)' }) before: ExplorationSummaryResponse | null;
+  @ApiProperty({ type: ExplorationSummaryResponse, nullable: true, description: '변경 후 (변경일 ~ 오늘)' }) after: ExplorationSummaryResponse | null;
+  @ApiProperty({ type: [ExplorationPointResponse] }) daily: ExplorationPointResponse[];
+}
+
+export class AdminExplorationResponse {
+  @ApiProperty({ type: Number }) days: number;
+  @ApiProperty({ type: String, nullable: true, description: '변경일 YYYY-MM-DD (비교 기준, 없으면 null)' }) pivot: string | null;
+  @ApiProperty({ type: [ExplorationSectionResponse] }) sections: ExplorationSectionResponse[];
+}

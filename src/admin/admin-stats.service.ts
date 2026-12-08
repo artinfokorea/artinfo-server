@@ -6,10 +6,12 @@ import {
   AdminBreakdownResponse,
   AdminDailyResponse,
   AdminEngagementResponse,
+  AdminExplorationResponse,
   AdminOverviewResponse,
   AdminVisitorsResponse,
   maskEmail,
 } from '@/admin/dto/admin-stats.response';
+import { EXPLORATION_SECTIONS, addDays, buildExplorationSeries, comparisonWindows, summarizeExploration } from '@/admin/domain/admin-exploration.calculator';
 import { buildEngagementSeries, buildRetentionCohorts, mondayOf } from '@/admin/domain/admin-engagement.calculator';
 
 @Injectable()
@@ -95,6 +97,30 @@ export class AdminStatsService {
         ...r,
         visitorId: r.visitorId.slice(0, 8),
         ...parseUserAgent(r.userAgent),
+      })),
+    };
+  }
+
+  /**
+   * 콩쿠르·공연 상세 탐색 — 일별 추이와 변경일(pivot) 전후 비교.
+   * 비교 구간이 조회 기간보다 길어도 맞게 나오도록 DB 는 최대 90일을 읽고, 일별 추이만 days 로 자른다.
+   */
+  async exploration(days: number | undefined, pivot: string | undefined, now = new Date()): Promise<AdminExplorationResponse> {
+    const range = clampDays(days);
+    const today = kstDateString(now);
+    const windows = comparisonWindows(pivot, today);
+    const rows = await this.repository.exploration(90);
+    const series = buildExplorationSeries(rows, 90, today);
+    const from = addDays(today, -(range - 1));
+    return {
+      days: range,
+      pivot: windows ? (pivot as string) : null,
+      sections: EXPLORATION_SECTIONS.map(section => ({
+        section,
+        total: summarizeExploration(series[section], from, today),
+        before: windows ? summarizeExploration(series[section], ...windows.before) : null,
+        after: windows ? summarizeExploration(series[section], ...windows.after) : null,
+        daily: series[section].filter(p => p.date >= from),
       })),
     };
   }
