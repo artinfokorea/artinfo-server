@@ -3,6 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { DailyRow } from '@/admin/domain/admin-stats.calculator';
 import { EngagementRow, RetentionRow } from '@/admin/domain/admin-engagement.calculator';
+import { ExplorationRow } from '@/admin/domain/admin-exploration.calculator';
 import { ENGAGED_VISITOR_SQL } from '@/activity/domain/artinfo-activity-policy';
 import { USER_ID_NOT_ADMIN_SQL, USER_NOT_ADMIN_SQL, VISITOR_NOT_ADMIN_SQL } from '@/admin/domain/artinfo-admin-policy';
 
@@ -165,6 +166,43 @@ export class AdminStatsRepository {
          FROM artinfo_visitor_daily_activity
         WHERE day > (now() AT TIME ZONE 'Asia/Seoul')::date - $1::int AND ${ENGAGED_VISITOR_SQL} AND ${VISITOR_NOT_ADMIN_SQL}
         GROUP BY day`,
+      [days],
+    );
+  }
+
+  /**
+   * 콩쿠르·공연 상세 탐색 — 그날 동선(paths)에서 상세(/competitions/123, /performances/123)를 본 방문만 센다.
+   * 한 페이지만 보고 나간 방문은 10초 미만이 대부분이라 참여 기준은 걸지 않는다 (로봇은 수집 단계에서 걸러진다).
+   * hopped: 상세 바로 다음 경로가 같은 섹션의 다른 상세 — 목록을 거치지 않았으니 상세 안의 추천을 눌러 넘어간 것으로 본다.
+   */
+  async exploration(days: number): Promise<ExplorationRow[]> {
+    return this.dataSource.query(
+      `WITH src AS (
+         SELECT day, visitor_id, paths
+           FROM artinfo_visitor_daily_activity
+          WHERE day > (now() AT TIME ZONE 'Asia/Seoul')::date - $1::int AND ${VISITOR_NOT_ADMIN_SQL}
+       ), steps AS (
+         SELECT src.day, src.visitor_id, t.p,
+                lag(t.p) OVER (PARTITION BY src.day, src.visitor_id ORDER BY t.i) AS prev
+           FROM src CROSS JOIN LATERAL jsonb_array_elements_text(src.paths) WITH ORDINALITY AS t(p, i)
+       ), per AS (
+         SELECT steps.day, steps.visitor_id, s.section,
+                count(DISTINCT steps.p) FILTER (WHERE steps.p ~ s.re) AS details,
+                count(DISTINCT steps.p) AS distinct_paths,
+                COALESCE(bool_or(steps.p ~ s.re AND steps.prev ~ s.re AND steps.p <> steps.prev), false) AS hopped
+           FROM steps
+          CROSS JOIN (VALUES ('competitions', '^/competitions/[0-9]+$'), ('performances', '^/performances/[0-9]+$')) AS s(section, re)
+          GROUP BY steps.day, steps.visitor_id, s.section
+       )
+       SELECT to_char(day, 'YYYY-MM-DD') AS date, section,
+              count(*)::int AS visitors,
+              count(*) FILTER (WHERE distinct_paths = 1)::int AS single_page,
+              count(*) FILTER (WHERE details >= 2)::int AS multi_detail,
+              count(*) FILTER (WHERE hopped)::int AS hopped,
+              COALESCE(sum(details), 0)::int AS details
+         FROM per
+        WHERE details >= 1
+        GROUP BY day, section`,
       [days],
     );
   }
