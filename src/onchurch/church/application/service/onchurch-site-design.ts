@@ -55,3 +55,21 @@ export function normalizeSiteDesign(input: unknown): OnchurchSiteDesign | null {
   if (!colors && Object.keys(sections).length === 0) return null;
   return { colors, sections };
 }
+
+// 추천 조합 — 신규 가입 교회의 기본 디자인. 관리자 '메뉴 · 홈 구성'의 '추천' 버튼과 같은 값이며
+// 프론트 lib/site-design.ts 의 RECOMMENDED_SITE_TEMPLATE · RECOMMENDED_SECTIONS 와 맞춰 둔다(2026-12-08, 온교회 데모 조합).
+export const RECOMMENDED_SITE_TEMPLATE = 'modern';
+export const RECOMMENDED_SITE_DESIGN: OnchurchSiteDesign = {
+  colors: null,
+  sections: {
+    banner: 'modern',
+    quick: 'image-card',
+    worship: 'modern',
+    sermons: 'magazine',
+    news: 'modern',
+    pastor: 'modern',
+    gallery: 'magazine',
+    events: 'modern',
+    visit: 'modern',
+  },
+};

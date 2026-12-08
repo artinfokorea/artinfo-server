@@ -38,6 +38,7 @@ function makeUseCase(failAt?: 'church' | 'pastor' | 'worship' | 'publish') {
   const pastor = { execute: fail('pastor') };
   const worship = { execute: fail('worship') };
   const referral = { execute: jest.fn() };
+  const churchRepository = { updateSiteTemplate: jest.fn().mockResolvedValue(undefined), updateSiteDesign: jest.fn().mockResolvedValue(undefined) };
   const useCase = new OnchurchSignupWithChurchUseCase(
     userRepository as any,
     authRepository as any,
@@ -48,8 +49,9 @@ function makeUseCase(failAt?: 'church' | 'pastor' | 'worship' | 'publish') {
     pastor as any,
     worship as any,
     referral as any,
+    churchRepository as any,
   );
-  return { useCase, userRepository, redisRepository, systemService };
+  return { useCase, userRepository, redisRepository, systemService, churchRepository };
 }
 
 describe('OnchurchSignupWithChurchUseCase — 중간 실패 시 정리', () => {
@@ -71,6 +73,23 @@ describe('OnchurchSignupWithChurchUseCase — 중간 실패 시 정리', () => {
     await useCase.execute(makeCommand());
     expect(userRepository.purgeFailedSignup).not.toHaveBeenCalled();
     expect(redisRepository.delete).toHaveBeenCalledWith('onchurch:verified:01012345678');
+  });
+
+  it('성공하면 추천 디자인 조합(모던 템플릿 + 섹션 디자인)으로 시작한다', async () => {
+    const { useCase, churchRepository } = makeUseCase();
+    await useCase.execute(makeCommand());
+    expect(churchRepository.updateSiteTemplate).toHaveBeenCalledWith(NEW_USER_ID, 'modern');
+    expect(churchRepository.updateSiteDesign).toHaveBeenCalledWith(
+      NEW_USER_ID,
+      expect.objectContaining({ sections: expect.objectContaining({ quick: 'image-card', sermons: 'magazine' }) }),
+    );
+  });
+
+  it('추천 디자인 저장이 실패해도 가입은 성공한다', async () => {
+    const { useCase, userRepository, churchRepository } = makeUseCase();
+    churchRepository.updateSiteDesign.mockRejectedValue(new Error('디자인 실패'));
+    await expect(useCase.execute(makeCommand())).resolves.toBeDefined();
+    expect(userRepository.purgeFailedSignup).not.toHaveBeenCalled();
   });
 
   it('정리마저 실패해도 원래 에러를 던진다', async () => {

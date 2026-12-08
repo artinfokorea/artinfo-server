@@ -18,6 +18,9 @@ import { OnchurchPastorWriteCommand } from '@/onchurch/about/application/command
 import { OnchurchCreateMyWorshipServiceUseCase } from '@/onchurch/worship/application/usecase/onchurch-worship-service.usecase';
 import { OnchurchWorshipServiceWriteCommand } from '@/onchurch/worship/application/command/onchurch-worship-write.command';
 
+import { ONCHURCH_CHURCH_REPOSITORY, IOnchurchChurchRepository } from '@/onchurch/church/domain/repository/onchurch-church.repository.interface';
+import { RECOMMENDED_SITE_DESIGN, RECOMMENDED_SITE_TEMPLATE } from '@/onchurch/church/application/service/onchurch-site-design';
+
 const WELCOME_SMS_SUBJECT = '[온교회] 가입을 환영합니다';
 
 // 신규 교회의 기본 활성 페이지 — 관리자 첫 저장 시 전부 ON 되는 것과 동일하게 맞춘다.
@@ -56,6 +59,9 @@ export class OnchurchSignupWithChurchUseCase {
     private readonly upsertPastorUseCase: OnchurchUpsertMyPastorUseCase,
     private readonly createWorshipServiceUseCase: OnchurchCreateMyWorshipServiceUseCase,
     private readonly applyReferralCodeUseCase: OnchurchApplyReferralCodeUseCase,
+
+    @Inject(ONCHURCH_CHURCH_REPOSITORY)
+    private readonly churchRepository: IOnchurchChurchRepository,
   ) {}
 
   async execute(command: OnchurchSignupWithChurchCommand): Promise<OnchurchAuth> {
@@ -103,6 +109,15 @@ export class OnchurchSignupWithChurchUseCase {
         this.logger.error(`가입 실패 정리 실패: userId=${userId}, slug=${command.slug}`, purgeError as any);
       }
       throw error;
+    }
+
+    // 신규 교회는 추천 디자인 조합으로 시작한다. 실패해도 가입은 통과시킨다(관리자 '추천' 버튼으로 다시 고를 수 있다).
+    // 가입 직후라 가입자가 교회 소유자(owner_id)다.
+    try {
+      await this.churchRepository.updateSiteTemplate(userId, RECOMMENDED_SITE_TEMPLATE);
+      await this.churchRepository.updateSiteDesign(userId, RECOMMENDED_SITE_DESIGN);
+    } catch (err) {
+      this.logger.error(`추천 디자인 적용 실패: userId=${userId}`, err as any);
     }
 
     // 인증 표시는 가입이 끝난 뒤에 지운다 — 중간에 실패하면 다시 인증하지 않고 바로 재시도할 수 있다.
