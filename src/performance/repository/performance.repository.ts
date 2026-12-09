@@ -6,6 +6,7 @@ import { PerformanceCounter } from '@/performance/repository/operation/performan
 import { PerformanceCreator } from '@/performance/repository/operation/performance.creator';
 import { PerformanceNotFound } from '@/performance/performance.exception';
 import { PerformanceEditor } from '@/performance/repository/operation/performance.editor';
+import { VISITOR_NOT_ADMIN_SQL } from '@/admin/domain/artinfo-admin-policy';
 
 @Injectable()
 export class PerformanceRepository extends Repository<Performance> {
@@ -84,6 +85,32 @@ export class PerformanceRepository extends Repository<Performance> {
    * 연관 공연 후보 — 신호(출연자·공연장·시리즈·주최·장르·지역)마다 아직 끝나지 않은 같은 분류 공연을 조금씩 모은다.
    * 점수는 도메인(pickRelated)이 매긴다. 신호별로 따로 받아야 서울처럼 공연이 많은 지역이 다른 신호를 밀어내지 않는다.
    */
+  /**
+   * 진행 중(종료일 ≥ today, 'YYYY-MM-DD' KST 날짜) 공연 id 를 최근 days 일 상세 조회수 순으로. 조회수 = 상세를 본 (방문자 × 날짜) 수, 관리자 브라우저 제외.
+   * 조회수가 같으면(기록 없음 포함) 종료일 이른 순 → id 순.
+   */
+  async findPopularOngoingIds(size: number, days: number, today: string): Promise<number[]> {
+    const rows: { id: number }[] = await this.query(
+      `WITH views AS (
+         SELECT substring(t.p FROM '^/performances/([0-9]+)$')::int AS id, count(DISTINCT (a.day, a.visitor_id)) AS views
+           FROM artinfo_visitor_daily_activity a
+          CROSS JOIN LATERAL jsonb_array_elements_text(a.paths) AS t(p)
+          WHERE a.day > (now() AT TIME ZONE 'Asia/Seoul')::date - $2::int
+            AND t.p ~ '^/performances/[0-9]+$'
+            AND ${VISITOR_NOT_ADMIN_SQL}
+          GROUP BY 1
+       )
+       SELECT p.id
+         FROM performances p
+         LEFT JOIN views v ON v.id = p.id
+        WHERE p.end_at >= $3::date
+        ORDER BY COALESCE(v.views, 0) DESC, p.end_at ASC, p.id ASC
+        LIMIT $1`,
+      [size, days, today],
+    );
+    return rows.map(row => Number(row.id));
+  }
+
   async findRelatedCandidates(source: Performance, signals: { castNames: string[]; keywords: string[] }): Promise<Performance[]> {
     const currentKST = new Date();
     currentKST.setHours(currentKST.getHours() + 9);
