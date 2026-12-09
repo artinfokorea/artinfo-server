@@ -23,6 +23,8 @@ import { JobCrawlerController } from './controller/job-crawler.controller';
 import { IncheonNoticeClient } from './incheon/incheon-notice.client';
 import { IncheonPhilharmonicJobCrawler } from './incheon/incheon-philharmonic-job.crawler';
 import { JobCrawlerService } from './job-crawler.service';
+import { NationalChorusJobCrawler } from './nationalchorus/nationalchorus-job.crawler';
+import { NationalChorusNoticeClient } from './nationalchorus/nationalchorus-notice.client';
 import { MokpoArtJobCrawler } from './mokpo/mokpo-art-job.crawler';
 import { MokpoNoticeClient } from './mokpo/mokpo-notice.client';
 import { SeosanChoirJobCrawler } from './seosan/seosan-choir-job.crawler';
@@ -71,6 +73,8 @@ import { SchedulerLockModule } from '@/common/scheduler/scheduler-lock.module';
     GongjuPhilharmonicJobCrawler,
     UijeongbuNoticeClient,
     UijeongbuChoirJobCrawler,
+    NationalChorusNoticeClient,
+    NationalChorusJobCrawler,
     {
       provide: JOB_SOURCE_CRAWLERS,
       useFactory: (...sources: JobSourceCrawler[]) => sources,
@@ -86,6 +90,7 @@ import { SchedulerLockModule } from '@/common/scheduler/scheduler-lock.module';
         SejongArtsJobCrawler,
         GongjuPhilharmonicJobCrawler,
         UijeongbuChoirJobCrawler,
+        NationalChorusJobCrawler,
       ],
     },
   ],

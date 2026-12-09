@@ -245,6 +245,30 @@ export const jobCrawlerConfig = {
     imageUrl: env('JOB_CRAWLER_GONGJU_IMAGE_URL', ''),
     imageFile: 'assets/job-crawler/gongju.png',
   },
+  nationalchorus: {
+    /**
+     * 국립합창단 공지사항 (WordPress MangBoard 게시판 — 단원·부지휘자 모집이 여기 올라온다).
+     * 목록 /notice-2/?board_page=N (고정 글은 1페이지에만 + 등록일 내림차순 20건), 상세 ?vid=, 본문 이미지 /wp-content/uploads/mangboard/… — 모두 GET.
+     * 공고문은 늘 본문 이미지로 올라오고 첨부는 응시원서·과제곡이다(첨부 다운로드는 nonce 를 쓰는 AJAX 2단계라 받지 않는다)
+     */
+    origin: 'http://nationalchorus.or.kr',
+    boardPath: '/notice-2/',
+    maxListPages: Number(env('JOB_CRAWLER_NATIONALCHORUS_MAX_PAGES', '10')),
+    /** 제목 조건: 단원·지휘자·반주자 중 하나와 모집·채용·선발 중 하나 (게시판이 국립합창단 것이라 단체명은 보지 않는다) */
+    titleKeywords: [
+      ['단원', '지휘자', '반주자'],
+      ['모집', '채용', '선발'],
+    ] as (string | string[])[],
+    /** 전형 단계·결과 안내, 합창 아카데미(청년교육단원), 사무국 직원 채용은 대상이 아니다 (합격자 공고는 전역 제외) */
+    excludedTitleKeywords: ['1차', '2차', '3차', '결과', '면접', '발표', '안내', '일시', '아카데미', '교육단원', '직원'],
+    companyName: '국립합창단',
+    address: '서울 서초구 남부순환로 2406',
+    addressDetail: '예술의전당',
+    imageUrl: env(
+      'JOB_CRAWLER_NATIONALCHORUS_IMAGE_URL',
+      'https://artinfo.s3.ap-northeast-2.amazonaws.com/prod/upload/4637/images/20260118/original/8XIr5wFTrGj.1768738150855.png',
+    ),
+  },
 };
 
 /** 한국 시간 기준 오늘 (YYYY-MM-DD) */
