@@ -70,6 +70,15 @@ export class PerformanceService {
     return pickRelated(flatten(source), candidates.map(flatten), size);
   }
 
+  /** 인기 진행 중 공연 — 최근 30일 상세 조회수 순 (홈 공연 포스터가 모자랄 때 채운다) */
+  async getPopularPerformances(size: number): Promise<Performance[]> {
+    const today = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const ids = await this.performanceRepository.findPopularOngoingIds(size, 30, today);
+    if (!ids.length) return [];
+    const byId = new Map((await this.performanceRepository.findBy({ id: In(ids) })).map(p => [p.id, p]));
+    return ids.flatMap(id => byId.get(id) ?? []);
+  }
+
   getPerformance(performanceId: number) {
     return this.performanceRepository.findOneOrThrowById(performanceId);
   }

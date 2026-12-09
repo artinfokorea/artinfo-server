@@ -70,6 +70,15 @@ export class PerformanceController {
     return new OkResponse();
   }
 
+  @RestApiGet(PerformancesResponse, {
+    path: '/popular',
+    description: '인기 진행 중 공연 — 최근 30일 상세 조회수 순, 같으면 종료일 이른 순 (size 1~12, 기본 4)',
+  })
+  async getPopularPerformances(@Query('size', new DefaultValuePipe(4), ParseIntPipe) size: number) {
+    const performances = await this.performanceService.getPopularPerformances(Math.min(12, Math.max(1, size)));
+    return new PerformancesResponse({ performances, totalCount: performances.length });
+  }
+
   @RestApiGet(RelatedPerformancesResponse, {
     path: '/:performanceId/related',
     description: '연관 공연 — 같은 출연자·공연장·시리즈·주최·장르·지역 순 (size 1~12, 기본 4)',
