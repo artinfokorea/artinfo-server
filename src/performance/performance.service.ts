@@ -15,8 +15,13 @@ import { In } from 'typeorm';
 import { castNames, genreKeywords, pickRelated, RelatedPick, seriesKey } from '@/performance/domain/related-performance';
 import { PerformanceNotFound } from '@/performance/performance.exception';
 
+/** 인기 진행 중 공연 캐시 수명 */
+const POPULAR_CACHE_TTL_MS = 10 * 60 * 1000;
+
 @Injectable()
 export class PerformanceService {
+  private readonly popularCache = new Map<number, { at: number; value: Promise<Performance[]> }>();
+
   constructor(
     private readonly performanceRepository: PerformanceRepository,
     private readonly performanceAreaRepository: PerformanceAreaRepository,
@@ -71,7 +76,17 @@ export class PerformanceService {
   }
 
   /** 인기 진행 중 공연 — 최근 30일 상세 조회수 순 (홈 공연 포스터가 모자랄 때 채운다) */
-  async getPopularPerformances(size: number): Promise<Performance[]> {
+  getPopularPerformances(size: number): Promise<Performance[]> {
+    // 홈이 매 요청 부르는데 30일치 방문 기록을 펼쳐 세는 쿼리라 인스턴스마다 10분 캐시한다
+    const cached = this.popularCache.get(size);
+    if (cached && Date.now() - cached.at < POPULAR_CACHE_TTL_MS) return cached.value;
+    const value = this.loadPopularPerformances(size);
+    this.popularCache.set(size, { at: Date.now(), value });
+    value.catch(() => this.popularCache.delete(size));
+    return value;
+  }
+
+  private async loadPopularPerformances(size: number): Promise<Performance[]> {
     const today = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
     const ids = await this.performanceRepository.findPopularOngoingIds(size, 30, today);
     if (!ids.length) return [];
