@@ -219,6 +219,14 @@ export class OngiSchemaBootstrapService implements OnModuleInit {
       `ALTER TABLE artinfo_visitor_daily_activity ADD COLUMN IF NOT EXISTS exit_path VARCHAR(200)`,
       // 그날 거친 경로 목록 (2026-11-03) — 하트비트 upsert 가 쓰므로 배포 전에 있어야 한다
       `ALTER TABLE artinfo_visitor_daily_activity ADD COLUMN IF NOT EXISTS paths JSONB NOT NULL DEFAULT '[]'::jsonb`,
+      // 공연 일별 조회수 (2026-12-09) — 매시간 스케줄이 paths 에서 집계해 쓴다. 원본 DDL: performance/views/artinfo-performance-daily-views.ddl.sql
+      `CREATE TABLE IF NOT EXISTS artinfo_performance_daily_views (
+        performance_id INTEGER NOT NULL,
+        day            DATE NOT NULL,
+        views          INTEGER NOT NULL,
+        PRIMARY KEY (performance_id, day)
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_artinfo_performance_daily_views_day ON artinfo_performance_daily_views (day)`,
     ];
 
     try {

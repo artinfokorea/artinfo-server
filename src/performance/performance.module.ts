@@ -9,10 +9,21 @@ import { PerformanceAreaRepository } from '@/performance/repository/performance-
 import { UserRepository } from '@/user/repository/user.repository';
 import { User } from '@/user/entity/user.entity';
 import { PerformanceAreaService } from '@/performance/performance-area.service';
+import { SchedulerLockModule } from '@/common/scheduler/scheduler-lock.module';
+import { PerformanceViewsRepository } from '@/performance/views/performance-views.repository';
+import { PerformanceViewsScheduler } from '@/performance/views/performance-views.scheduler';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Performance, PerformanceArea, User])],
+  imports: [TypeOrmModule.forFeature([Performance, PerformanceArea, User]), SchedulerLockModule],
   controllers: [PerformanceController],
-  providers: [PerformanceService, PerformanceAreaService, PerformanceRepository, PerformanceAreaRepository, UserRepository],
+  providers: [
+    PerformanceService,
+    PerformanceAreaService,
+    PerformanceRepository,
+    PerformanceAreaRepository,
+    UserRepository,
+    PerformanceViewsRepository,
+    PerformanceViewsScheduler,
+  ],
 })
 export class PerformanceModule {}
