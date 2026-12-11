@@ -5,7 +5,8 @@ export type WorshipPptJobStatus = 'pending' | 'processing' | 'done' | 'failed';
 
 /** 만든 PPT 한 개(주보에 예배가 여럿이면 예배마다 하나) */
 /** deckKey: 웹 편집기용 슬라이드 데이터(JSON). 편집 기능 전에 만든 파일에는 없다. */
-export type WorshipPptJobFile = { name: string; key: string; slides: number; deckKey?: string };
+/** deckRev/pptxRev: 웹에서 저장한 횟수와 .pptx 가 따라잡은 횟수. 다르면 .pptx 를 다시 만들어야 한다. */
+export type WorshipPptJobFile = { name: string; key: string; slides: number; deckKey?: string; deckRev?: number; pptxRev?: number };
 
 export type WorshipPptJobRow = {
   id: number;
@@ -102,6 +103,15 @@ export class OnchurchWorshipPptJobRepository implements OnModuleInit {
         'error' in patch,
         patch.error ?? null,
       ],
+    );
+  }
+
+  /** 파일 하나의 값만 바꾼다(다른 저장과 겹쳐도 서로 덮어쓰지 않게 DB 에서 합친다). */
+  async patchFile(id: number, index: number, patch: Partial<WorshipPptJobFile>): Promise<void> {
+    await this.dataSource.query(
+      `UPDATE onchurch_worship_ppt_jobs SET files = jsonb_set(files, ARRAY[$2::text], (files->$2::int) || $3::jsonb), updated_at = now()
+       WHERE id = $1 AND jsonb_array_length(files) > $2::int`,
+      [id, index, JSON.stringify(patch)],
     );
   }
 

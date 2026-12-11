@@ -69,3 +69,63 @@ describe('OnchurchWorshipPptJobUseCase.process', () => {
     expect(usage.record).not.toHaveBeenCalled();
   });
 });
+
+describe('OnchurchWorshipPptJobUseCase 웹 저장', () => {
+  const release = process.release;
+  beforeAll(() => Object.defineProperty(process, 'release', { value: { name: 'jest' }, configurable: true }));
+  afterAll(() => Object.defineProperty(process, 'release', { value: release, configurable: true }));
+
+  const deck = { version: 1, title: '주일 예배', slides: [{ bg: 'FFFFFF', elements: [] }] };
+  function setupDone(file: Record<string, unknown>) {
+    const row = {
+      ...job,
+      status: 'done',
+      files: [{ name: '예배.pptx', key: 'prod/onchurch/worship-ppt/3/7/1.pptx', slides: 5, deckKey: 'prod/onchurch/worship-ppt/3/7/1.json', ...file }],
+    };
+    const jobs = { findById: jest.fn().mockResolvedValue(row), patchFile: jest.fn() };
+    const s3 = {
+      readObject: jest.fn().mockResolvedValue(Buffer.from(JSON.stringify(deck))),
+      uploadStream: jest.fn().mockResolvedValue({ key: 'x' }),
+      presignGet: jest.fn().mockResolvedValue('https://signed'),
+    };
+    const extract = { getManagedChurch: jest.fn().mockResolvedValue({ church: { id: 3 } }) };
+    const useCase = new OnchurchWorshipPptJobUseCase(
+      {} as never,
+      {} as never,
+      extract as never,
+      {} as never,
+      jobs as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      s3 as never,
+    );
+    return { useCase, jobs, s3 };
+  }
+
+  it('저장은 슬라이드 데이터만 올리고 저장 횟수를 올린다(.pptx 는 뒤에서 만든다)', async () => {
+    const { useCase, jobs, s3 } = setupDone({ deckRev: 2, pptxRev: 2 });
+    await expect(useCase.saveDeck(5, 7, 0, deck)).resolves.toEqual({ slides: 1 });
+    expect(s3.uploadStream.mock.calls[0].slice(1, 3)).toEqual(['application/json', 'onchurch/worship-ppt/3/7/1.json']);
+    expect(jobs.patchFile).toHaveBeenCalledWith(7, 0, { slides: 1, deckRev: 3 });
+  });
+
+  it('받을 때 고친 내용이 .pptx 에 안 들어갔으면 먼저 만든다', async () => {
+    const { useCase, jobs, s3 } = setupDone({ deckRev: 3, pptxRev: 2 });
+    await expect(useCase.downloadUrl(5, 7, 0)).resolves.toEqual({ url: 'https://signed', name: '예배.pptx' });
+    expect(s3.uploadStream).toHaveBeenCalledWith(
+      expect.any(Buffer),
+      expect.stringContaining('presentationml'),
+      'onchurch/worship-ppt/3/7/1.pptx',
+      undefined,
+      'private',
+    );
+    expect(jobs.patchFile).toHaveBeenCalledWith(7, 0, { pptxRev: 3 });
+  });
+
+  it('이미 따라잡았으면 바로 주소를 준다', async () => {
+    const { useCase, s3 } = setupDone({ deckRev: 3, pptxRev: 3 });
+    await useCase.downloadUrl(5, 7, 0);
+    expect(s3.uploadStream).not.toHaveBeenCalled();
+  });
+});

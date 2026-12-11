@@ -58,6 +58,8 @@ export type WorshipPptJobView = {
 @Injectable()
 export class OnchurchWorshipPptJobUseCase {
   private readonly logger = new Logger(OnchurchWorshipPptJobUseCase.name);
+  // 다시 만드는 중인 .pptx (작업:파일 → 진행 중인 일)
+  private readonly rendering = new Map<string, Promise<void>>();
 
   constructor(
     @InjectQueue(ONCHURCH_WORSHIP_PPT_QUEUE) private readonly queue: Queue<OnchurchWorshipPptQueueJob>,
@@ -107,6 +109,15 @@ export class OnchurchWorshipPptJobUseCase {
     const job = await this.findOwned(userId, jobId);
     const file = job.files[index];
     if (job.status !== 'done' || !file) throw new NotFoundException('PPT 파일을 찾을 수 없어요.');
+    // 웹에서 고친 내용이 아직 .pptx 에 안 들어갔으면 지금 만든다.
+    if ((file.deckRev ?? 0) !== (file.pptxRev ?? 0)) {
+      try {
+        await this.renderLatest(job.id, index);
+      } catch (e) {
+        this.logger.error(`예배 PPT 다시 만들기 실패(job=${job.id}/${index}): ${(e as Error).message}`);
+        throw new BadRequestException('고친 PPT 파일을 만들지 못했어요. 잠시 후 다시 받아 주세요.');
+      }
+    }
     return { url: await this.s3.presignGet(file.key, 300, file.name), name: file.name };
   }
 
@@ -148,12 +159,34 @@ export class OnchurchWorshipPptJobUseCase {
     } catch (e) {
       throw new BadRequestException((e as Error).message);
     }
-    const buffer = await renderDeckPptx(deck, key => this.loadImage(key));
-    await this.s3.uploadStream(buffer, PPTX_TYPE, stripEnv(file.key), undefined, ObjectCannedACL.private);
+    // 슬라이드 데이터만 저장하고 바로 답한다. 악보가 많은 .pptx 는 만들고 올리는 데 몇 초 걸려 뒤에서 만든다.
     await this.s3.uploadStream(Buffer.from(JSON.stringify(deck)), 'application/json', stripEnv(file.deckKey!), undefined, ObjectCannedACL.private);
-    const files = job.files.map((f, i) => (i === index ? { ...f, slides: deck.slides.length } : f));
-    await this.jobs.update(job.id, { files });
+    await this.jobs.patchFile(job.id, index, { slides: deck.slides.length, deckRev: (file.deckRev ?? 0) + 1 });
+    void this.renderLatest(job.id, index).catch(e => this.logger.error(`예배 PPT 다시 만들기 실패(job=${job.id}/${index}): ${(e as Error).message}`));
     return { slides: deck.slides.length };
+  }
+
+  /** 마지막으로 저장한 슬라이드로 .pptx 를 다시 만든다. 같은 파일은 차례로 만든다. */
+  private renderLatest(jobId: number, index: number): Promise<void> {
+    const key = `${jobId}:${index}`;
+    const run = (this.rendering.get(key) ?? Promise.resolve())
+      .catch(() => undefined)
+      .then(async () => {
+        const job = await this.jobs.findById(jobId);
+        const file = job?.files[index];
+        if (!job || !file?.deckKey || (file.deckRev ?? 0) === (file.pptxRev ?? 0)) return;
+        const rev = file.deckRev ?? 0;
+        const buffer = await renderDeckPptx(await this.readDeck(file.deckKey), k => this.loadImage(k));
+        await this.s3.uploadStream(buffer, PPTX_TYPE, stripEnv(file.key), undefined, ObjectCannedACL.private);
+        await this.jobs.patchFile(jobId, index, { pptxRev: rev });
+      });
+    this.rendering.set(key, run);
+    void run
+      .finally(() => {
+        if (this.rendering.get(key) === run) this.rendering.delete(key);
+      })
+      .catch(() => undefined);
+    return run;
   }
 
   /** 편집 화면에서 슬라이드에 넣을 그림을 올린다. PNG 로 바꿔 이 작업 폴더에 둔다. */
