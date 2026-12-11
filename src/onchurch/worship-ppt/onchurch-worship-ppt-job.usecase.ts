@@ -37,6 +37,10 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 const DEFAULT_COLORS = { main: '#1f3a5f', point: '#3b82c4' };
 const PPTX_TYPE = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 const HYMNAL_PREFIX = 'prod/onchurch/hymnal/';
+// 새찬송가 악보 메모리 보관(오래 안 쓴 것부터 버림). data URL 글자 수 기준 약 150MB.
+const HYMNAL_CACHE_CHARS = 150 * 1024 * 1024;
+const hymnalCache = new Map<string, string>();
+let hymnalCacheChars = 0;
 // 편집 화면이 그림을 불러오는 주소의 유효 시간
 const IMAGE_URL_SECONDS = 6 * 60 * 60;
 
@@ -279,7 +283,24 @@ export class OnchurchWorshipPptJobUseCase {
   }
 
   private async loadImage(key: string): Promise<string> {
-    return `data:image/png;base64,${Buffer.from(await this.s3.readObject(key)).toString('base64')}`;
+    // 새찬송가 악보는 바뀌지 않으므로 메모리에 담아 두고 다시 쓴다.
+    const cached = key.startsWith(HYMNAL_PREFIX) ? hymnalCache.get(key) : undefined;
+    if (cached) {
+      hymnalCache.delete(key);
+      hymnalCache.set(key, cached);
+      return cached;
+    }
+    const data = `data:image/png;base64,${Buffer.from(await this.s3.readObject(key)).toString('base64')}`;
+    if (key.startsWith(HYMNAL_PREFIX)) {
+      hymnalCache.set(key, data);
+      hymnalCacheChars += data.length;
+      for (const [oldKey, oldData] of hymnalCache) {
+        if (hymnalCacheChars <= HYMNAL_CACHE_CHARS) break;
+        hymnalCache.delete(oldKey);
+        hymnalCacheChars -= oldData.length;
+      }
+    }
+    return data;
   }
 
   private async readDeck(key: string): Promise<Deck> {

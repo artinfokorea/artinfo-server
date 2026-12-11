@@ -34,6 +34,7 @@ export type DeckSlide = { bg: string; elements: DeckElement[] };
 export type Deck = { version: 1; title: string; slides: DeckSlide[] };
 
 const MAX_SLIDES = 300;
+const IMAGE_CONCURRENCY = 8;
 const MAX_ELEMENTS = 60;
 const MAX_TEXT = 5000;
 const COLOR = /^[0-9a-fA-F]{6}$/;
@@ -131,8 +132,17 @@ export async function renderDeckPptx(deck: Deck, loadImage: (key: string) => Pro
   const pptx = new PptxGenJS();
   pptx.layout = 'LAYOUT_WIDE';
   pptx.title = deck.title;
+  // 찬송가 악보가 수십 장이라 하나씩 받으면 오래 걸린다. 여러 장을 함께 받는다.
   const images = new Map<string, string>();
-  for (const key of deckImageKeys(deck)) images.set(key, await loadImage(key));
+  const keys = deckImageKeys(deck);
+  let next = 0;
+  const worker = async () => {
+    while (next < keys.length) {
+      const key = keys[next++];
+      images.set(key, await loadImage(key));
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(IMAGE_CONCURRENCY, keys.length) }, worker));
 
   for (const s of deck.slides) {
     const slide = pptx.addSlide();
