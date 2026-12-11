@@ -4,7 +4,8 @@ import { DataSource } from 'typeorm';
 export type WorshipPptJobStatus = 'pending' | 'processing' | 'done' | 'failed';
 
 /** 만든 PPT 한 개(주보에 예배가 여럿이면 예배마다 하나) */
-export type WorshipPptJobFile = { name: string; key: string; slides: number };
+/** deckKey: 웹 편집기용 슬라이드 데이터(JSON). 편집 기능 전에 만든 파일에는 없다. */
+export type WorshipPptJobFile = { name: string; key: string; slides: number; deckKey?: string };
 
 export type WorshipPptJobRow = {
   id: number;

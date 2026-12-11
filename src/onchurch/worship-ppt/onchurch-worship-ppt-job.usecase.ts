@@ -16,7 +16,7 @@ import { RESPONSIVE_READING_TEXT } from '@/onchurch/worship-ppt/responsive-readi
 import { CREED, HYMN_PAGES } from '@/onchurch/worship-ppt/worship-material-catalog';
 import {
   bibleRanges,
-  buildWorshipPptx,
+  buildWorshipDeck,
   deckFileName,
   DEFAULT_TEMPLATE_ID,
   findBlocks,
@@ -24,6 +24,7 @@ import {
   TEMPLATE_IDS,
   worshipTemplate,
 } from '@/onchurch/worship-ppt/worship-deck';
+import { Deck, deckImageKeys, renderDeckPptx, sanitizeDeck } from '@/onchurch/worship-ppt/worship-slides';
 import { WorshipOrderGptService } from '@/onchurch/worship-ppt/worship-order-gpt.service';
 
 export const ONCHURCH_WORSHIP_PPT_QUEUE = 'onchurch-worship-ppt';
@@ -34,13 +35,17 @@ const LIST_LIMIT = 30;
 const STALE_MS = 20 * 60 * 1000;
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const DEFAULT_COLORS = { main: '#1f3a5f', point: '#3b82c4' };
+const PPTX_TYPE = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+const HYMNAL_PREFIX = 'prod/onchurch/hymnal/';
+// 편집 화면이 그림을 불러오는 주소의 유효 시간
+const IMAGE_URL_SECONDS = 6 * 60 * 60;
 
 export type WorshipPptJobView = {
   id: number;
   status: 'pending' | 'processing' | 'done' | 'failed';
   bulletinName: string;
   templateId: string;
-  files: { name: string; slides: number }[];
+  files: { name: string; slides: number; editable: boolean }[];
   error: string | null;
   createdAt: Date;
 };
@@ -104,7 +109,66 @@ export class OnchurchWorshipPptJobUseCase {
   async delete(userId: number, jobId: number): Promise<void> {
     const job = await this.findOwned(userId, jobId);
     await this.jobs.delete(job.id);
-    await this.s3.deleteKeys([...job.files.map(f => f.key), ...(job.bulletinKey ? [job.bulletinKey] : [])]);
+    // 편집하며 올린 그림도 함께 지운다(이 작업 폴더 안의 것만).
+    const images: string[] = [];
+    for (const file of job.files) {
+      if (!file.deckKey) continue;
+      try {
+        const prefix = jobPrefix(file);
+        images.push(...deckImageKeys(await this.readDeck(file.deckKey)).filter(k => k.startsWith(prefix)));
+      } catch {
+        // 못 읽으면 그림은 남겨 둔다.
+      }
+    }
+    await this.s3.deleteKeys([
+      ...new Set([...job.files.flatMap(f => [f.key, ...(f.deckKey ? [f.deckKey] : [])]), ...images, ...(job.bulletinKey ? [job.bulletinKey] : [])]),
+    ]);
+  }
+
+  /** 웹 편집기가 여는 슬라이드 데이터. 그림은 잠깐 쓰는 주소를 함께 보낸다. */
+  async getDeck(userId: number, jobId: number, index: number): Promise<{ name: string; deck: Deck; images: Record<string, string> }> {
+    const { file } = await this.findEditable(userId, jobId, index);
+    const deck = await this.readDeck(file.deckKey!);
+    const images: Record<string, string> = {};
+    for (const key of deckImageKeys(deck)) images[key] = await this.s3.presignGet(key, IMAGE_URL_SECONDS);
+    return { name: file.name, deck, images };
+  }
+
+  /** 웹에서 고친 슬라이드를 저장하고 .pptx 를 다시 만든다. */
+  async saveDeck(userId: number, jobId: number, index: number, input: unknown): Promise<{ slides: number }> {
+    const { job, file } = await this.findEditable(userId, jobId, index);
+    const prefix = jobPrefix(file);
+    let deck: Deck;
+    try {
+      deck = sanitizeDeck(input, key => key.startsWith(HYMNAL_PREFIX) || key.startsWith(prefix));
+    } catch (e) {
+      throw new BadRequestException((e as Error).message);
+    }
+    const buffer = await renderDeckPptx(deck, key => this.loadImage(key));
+    await this.s3.uploadStream(buffer, PPTX_TYPE, stripEnv(file.key), undefined, ObjectCannedACL.private);
+    await this.s3.uploadStream(Buffer.from(JSON.stringify(deck)), 'application/json', stripEnv(file.deckKey!), undefined, ObjectCannedACL.private);
+    const files = job.files.map((f, i) => (i === index ? { ...f, slides: deck.slides.length } : f));
+    await this.jobs.update(job.id, { files });
+    return { slides: deck.slides.length };
+  }
+
+  /** 편집 화면에서 슬라이드에 넣을 그림을 올린다. PNG 로 바꿔 이 작업 폴더에 둔다. */
+  async uploadImage(userId: number, jobId: number, index: number, file: UploadFile | undefined): Promise<{ key: string; url: string; ratio: number }> {
+    const { file: target } = await this.findEditable(userId, jobId, index);
+    if (!file || !/^image\/(png|jpe?g|webp|gif)$/.test(file.mimetype)) throw new BadRequestException('PNG·JPG·WEBP·GIF 그림만 넣을 수 있어요.');
+    let png: { data: Buffer; info: sharp.OutputInfo };
+    try {
+      png = await sharp(file.buffer)
+        .rotate()
+        .resize({ width: 1920, height: 1920, fit: 'inside', withoutEnlargement: true })
+        .png()
+        .toBuffer({ resolveWithObject: true });
+    } catch {
+      throw new BadRequestException('그림을 읽지 못했어요.');
+    }
+    const name = `img-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.png`;
+    const uploaded = await this.s3.uploadStream(png.data, 'image/png', stripEnv(jobPrefix(target)) + name, undefined, ObjectCannedACL.private);
+    return { key: uploaded!.key, url: await this.s3.presignGet(uploaded!.key, IMAGE_URL_SECONDS), ratio: png.info.width / png.info.height };
   }
 
   /** 큐 워커가 부른다. 실패해도 예외를 던지지 않고 작업에 이유를 남긴다. */
@@ -153,22 +217,20 @@ export class OnchurchWorshipPptJobUseCase {
 
     const catalog = { readings: RESPONSIVE_READING_TEXT, hymnPages: HYMN_PAGES, creed: CREED };
     const template = worshipTemplate(job.templateId, job.colors);
-    const logo = await this.loadLogo(church.logoUrl);
-    const hymnCache = new Map<string, Promise<string>>();
-    const hymnSlide = (hymn: number, page: number) => {
-      const key = `prod/onchurch/hymnal/decrecendo-wide/${String(hymn).padStart(3, '0')}/${String(page).padStart(3, '0')}.png`;
-      if (!hymnCache.has(key)) {
-        hymnCache.set(
+    const logo = await this.loadLogo(church.logoUrl, `onchurch/worship-ppt/${job.churchId}/${job.id}/logo.png`);
+    const hymnKey = (hymn: number, page: number) => `${HYMNAL_PREFIX}decrecendo-wide/${String(hymn).padStart(3, '0')}/${String(page).padStart(3, '0')}.png`;
+    const imageCache = new Map<string, Promise<string>>();
+    const loadImage = (key: string) => {
+      if (!imageCache.has(key)) {
+        imageCache.set(
           key,
-          this.s3.readObject(key).then(
-            bytes => `data:image/png;base64,${Buffer.from(bytes).toString('base64')}`,
-            () => {
-              throw new UserFacingError(`새찬송가 ${hymn}장 악보를 불러오지 못했어요. 잠시 후 다시 올려 주세요.`);
-            },
-          ),
+          this.loadImage(key).catch(() => {
+            const hymn = key.startsWith(HYMNAL_PREFIX) ? Number(key.split('/').at(-2)) : 0;
+            throw new UserFacingError(hymn ? `새찬송가 ${hymn}장 악보를 불러오지 못했어요. 잠시 후 다시 올려 주세요.` : 'PPT에 넣을 그림을 불러오지 못했어요.');
+          }),
         );
       }
-      return hymnCache.get(key)!;
+      return imageCache.get(key)!;
     };
 
     const files: WorshipPptJobFile[] = [];
@@ -178,32 +240,30 @@ export class OnchurchWorshipPptJobUseCase {
       const items = service.items
         .filter(it => it.item.trim())
         .map(it => ({ ...it, blocks: findBlocks({ item: it.item, detail: it.detail ?? '' }, catalog, verses) }));
-      const { buffer, slides } = await buildWorshipPptx({
+      const deck = buildWorshipDeck({
         churchName: church.name,
         serviceName,
         serviceDate: extraction.serviceDate ?? '',
         items,
         template,
         logo,
-        hymnSlide,
+        hymnKey,
       });
+      const buffer = await renderDeckPptx(deck, loadImage);
       let name = deckFileName(extraction.serviceDate ?? '', serviceName);
       if (usedNames.has(name)) name = name.replace(/\.pptx$/, ` (${i + 1}).pptx`);
       usedNames.add(name);
-      const uploaded = await this.s3.uploadStream(
-        buffer,
-        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-        `onchurch/worship-ppt/${job.churchId}/${job.id}/${i + 1}.pptx`,
-        undefined,
-        ObjectCannedACL.private,
-      );
-      files.push({ name, key: uploaded!.key, slides });
+      const base = `onchurch/worship-ppt/${job.churchId}/${job.id}/${i + 1}`;
+      const uploaded = await this.s3.uploadStream(buffer, PPTX_TYPE, `${base}.pptx`, undefined, ObjectCannedACL.private);
+      const deckFile = await this.s3.uploadStream(Buffer.from(JSON.stringify(deck)), 'application/json', `${base}.json`, undefined, ObjectCannedACL.private);
+      files.push({ name, key: uploaded!.key, slides: deck.slides.length, deckKey: deckFile!.key });
     }
     return files;
   }
 
   // 로고는 PPT 가 잘 여는 PNG 로 바꿔 담는다. 우리 저장소에 있는 로고만 읽고, 못 읽으면 로고 없이 만든다.
-  private async loadLogo(url: string | null): Promise<{ data: string; ratio: number } | null> {
+  // 작업 폴더에 PNG 로 저장해 슬라이드 데이터에서 키로 가리킨다.
+  private async loadLogo(url: string | null, path: string): Promise<{ key: string; ratio: number } | null> {
     const key = url ? this.s3.keyOfUrl(url) : null;
     if (!key) return null;
     try {
@@ -211,10 +271,27 @@ export class OnchurchWorshipPptJobUseCase {
         .resize({ width: 600, height: 600, fit: 'inside', withoutEnlargement: true })
         .png()
         .toBuffer({ resolveWithObject: true });
-      return { data: `data:image/png;base64,${data.toString('base64')}`, ratio: info.width / info.height };
+      const uploaded = await this.s3.uploadStream(data, 'image/png', path, undefined, ObjectCannedACL.private);
+      return { key: uploaded!.key, ratio: info.width / info.height };
     } catch {
       return null;
     }
+  }
+
+  private async loadImage(key: string): Promise<string> {
+    return `data:image/png;base64,${Buffer.from(await this.s3.readObject(key)).toString('base64')}`;
+  }
+
+  private async readDeck(key: string): Promise<Deck> {
+    return JSON.parse(Buffer.from(await this.s3.readObject(key)).toString('utf8')) as Deck;
+  }
+
+  private async findEditable(userId: number, jobId: number, index: number): Promise<{ job: WorshipPptJobRow; file: WorshipPptJobFile }> {
+    const job = await this.findOwned(userId, jobId);
+    const file = job.files[index];
+    if (job.status !== 'done' || !file) throw new NotFoundException('PPT 파일을 찾을 수 없어요.');
+    if (!file.deckKey) throw new BadRequestException('편집 기능이 생기기 전에 만든 PPT라 웹에서 고칠 수 없어요. 주보를 다시 올려 주세요.');
+    return { job, file };
   }
 
   private async findOwned(userId: number, jobId: number): Promise<WorshipPptJobRow> {
@@ -233,7 +310,7 @@ export class OnchurchWorshipPptJobUseCase {
       status: stale ? 'failed' : job.status,
       bulletinName: job.bulletinName,
       templateId: job.templateId,
-      files: job.files.map(f => ({ name: f.name, slides: f.slides })),
+      files: job.files.map(f => ({ name: f.name, slides: f.slides, editable: Boolean(f.deckKey) })),
       error: stale ? 'PPT를 만들지 못했어요. 다시 올려 주세요.' : job.error,
       createdAt: job.createdAt,
     };
@@ -251,6 +328,16 @@ function decodeFileName(name: string): string {
   } catch {
     return name;
   }
+}
+
+// 저장소 키 'prod/onchurch/worship-ppt/3/7/1.pptx' → 'prod/onchurch/worship-ppt/3/7/'
+function jobPrefix(file: WorshipPptJobFile): string {
+  return file.key.slice(0, file.key.lastIndexOf('/') + 1);
+}
+
+// uploadStream 이 환경 이름(prod/dev…)을 앞에 붙이므로, 같은 키에 덮어쓸 때는 떼고 넘긴다.
+function stripEnv(key: string): string {
+  return key.slice(key.indexOf('/') + 1);
 }
 
 function sniffType(buffer: Buffer): string {

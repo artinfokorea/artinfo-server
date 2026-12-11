@@ -1,17 +1,13 @@
 // 예배 순서 → PPT(.pptx). 웹(onchurch-client)에서 만들던 것을 서버로 옮겼다. 화면을 닫아도 서버 작업으로 끝까지 만든다.
 // 좌표는 인치, 글자 크기·간격은 pt.
-import type PptxGenJSType from 'pptxgenjs';
 import { BibleRange, BibleRangeResult } from '@/onchurch/worship-ppt/bible-text';
 import { WorshipOrderItem } from '@/onchurch/worship-ppt/worship-order';
+import { Deck, DeckPara, DeckSlide, renderDeckPptx, SLIDE_H, SLIDE_W } from '@/onchurch/worship-ppt/worship-slides';
 
-// pptxgenjs 는 module.exports 로 내보내 default import 로는 읽히지 않는다.
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const PptxGenJS: typeof PptxGenJSType = require('pptxgenjs');
+export { SLIDE_H, SLIDE_W };
 
 /* ───────────── 템플릿 ───────────── */
 
-export const SLIDE_W = 13.33;
-export const SLIDE_H = 7.5;
 const GOTHIC = '맑은 고딕';
 const BATANG = '바탕';
 const BODY_FONT = GOTHIC;
@@ -373,10 +369,10 @@ export type WorshipDeckInput = {
   serviceDate: string;
   items: (WorshipOrderItem & { blocks: ContentBlock[] })[];
   template: WorshipTemplate;
-  /** PNG data URL 과 가로/세로 비율 */
-  logo: { data: string; ratio: number } | null;
-  /** 새찬송가 악보 한 장(PNG data URL) */
-  hymnSlide: (hymn: number, page: number) => Promise<string>;
+  /** 로고 PNG 의 저장소 키와 가로/세로 비율 */
+  logo: { key: string; ratio: number } | null;
+  /** 새찬송가 악보 한 장의 저장소 키 */
+  hymnKey: (hymn: number, page: number) => string;
 };
 
 const PT = 72;
@@ -402,54 +398,44 @@ export function deckFileName(serviceDate: string, serviceName: string): string {
   return `${safeName || '예배'}.pptx`;
 }
 
-type Para = { text: string; bold?: boolean; after?: number };
 type Box = { x: number; y: number; w: number; h: number };
 type TextStyle = { size: number; color: string; font: string; bold?: boolean; align: 'left' | 'center'; valign: 'top' | 'middle'; line?: number };
-type Slide = ReturnType<InstanceType<typeof PptxGenJS>['addSlide']>;
 
-function addText(slide: Slide, content: string | Para[], box: Box, style: TextStyle): void {
-  const paras = typeof content === 'string' ? content.split('\n').map(text => ({ text }) as Para) : content;
-  // 줄마다 문단을 나눈다. pptxgenjs 의 softBreakBefore 는 잘못된 XML 을 만들어 PowerPoint 가 파일을 복구하려 하므로 쓰지 않는다.
-  slide.addText(
-    paras.map((p, i) => ({
-      text: p.text || ' ',
-      options: { breakLine: i < paras.length - 1, bold: p.bold ?? style.bold, paraSpaceAfter: p.after || undefined },
-    })),
-    {
-      ...box,
-      margin: 0,
-      align: style.align,
-      valign: style.valign,
-      fontFace: style.font,
-      fontSize: style.size,
-      color: style.color,
-      bold: style.bold,
-      lineSpacing: style.line,
-    },
-  );
+function addText(slide: DeckSlide, content: string | DeckPara[], box: Box, style: TextStyle): void {
+  const paras = typeof content === 'string' ? content.split('\n').map(text => ({ text })) : content;
+  slide.elements.push({
+    type: 'text',
+    ...box,
+    paras,
+    size: style.size,
+    color: style.color,
+    font: style.font,
+    ...(style.bold ? { bold: true } : {}),
+    align: style.align,
+    valign: style.valign,
+    ...(style.line ? { line: style.line } : {}),
+  });
 }
 
-function addSurface(pptx: InstanceType<typeof PptxGenJS>, style: Surface): Slide {
-  const slide = pptx.addSlide();
-  slide.background = { color: style.bg };
-  for (const d of style.decor) {
-    const box = { x: d.x, y: d.y, w: d.w, h: d.h };
-    if ('fill' in d) slide.addShape('rect', { ...box, fill: { color: d.fill } });
-    else slide.addShape('rect', { ...box, line: { color: d.line, width: d.width } });
-  }
-  return slide;
+function surfaceSlide(style: Surface): DeckSlide {
+  return {
+    bg: style.bg,
+    elements: style.decor.map(d =>
+      'fill' in d
+        ? { type: 'rect', x: d.x, y: d.y, w: d.w, h: d.h, fill: d.fill }
+        : { type: 'rect', x: d.x, y: d.y, w: d.w, h: d.h, line: d.line, lineWidth: d.width },
+    ),
+  };
 }
 
-/** 슬라이드 수와 .pptx 파일 */
-export async function buildWorshipPptx(input: WorshipDeckInput): Promise<{ buffer: Buffer; slides: number }> {
+/** 예배 순서로 슬라이드 데이터를 만든다. 웹 편집기에서 고치고 renderDeckPptx 로 .pptx 를 만든다. */
+export function buildWorshipDeck(input: WorshipDeckInput): Deck {
   const { cover: coverStyle, page: pageStyle, titleFont, align, left } = input.template;
-  const pptx = new PptxGenJS();
-  pptx.layout = 'LAYOUT_WIDE';
-  pptx.title = `${input.churchName} ${input.serviceName}`.trim();
-  let slides = 0;
+  const slides: DeckSlide[] = [];
   const surface = (style: Surface) => {
-    slides++;
-    return addSurface(pptx, style);
+    const slide = surfaceSlide(style);
+    slides.push(slide);
+    return slide;
   };
   // 표지와 순서 제목에 공통으로 쓰는 글 상자
   const heading = (y: number, h: number, size: number, color: string, bold = false): [Box, TextStyle] => [
@@ -463,8 +449,8 @@ export async function buildWorshipPptx(input: WorshipDeckInput): Promise<{ buffe
     const h = input.logo.ratio > 3 ? 3 / input.logo.ratio : 1;
     const w = h * input.logo.ratio;
     const x = align === 'left' ? left + 0.2 : (SLIDE_W - w) / 2;
-    cover.addShape('roundRect', { x: x - 0.2, y: 0.8, w: w + 0.4, h: h + 0.4, fill: { color: 'FFFFFF' }, rectRadius: 0.12 });
-    cover.addImage({ data: input.logo.data, x, y: 1, w, h });
+    cover.elements.push({ type: 'roundRect', x: x - 0.2, y: 0.8, w: w + 0.4, h: h + 0.4, fill: 'FFFFFF', radius: 0.12 });
+    cover.elements.push({ type: 'image', src: input.logo.key, x, y: 1, w, h });
   }
   addText(
     cover,
@@ -536,9 +522,7 @@ export async function buildWorshipPptx(input: WorshipDeckInput): Promise<{ buffe
     for (const block of blocks) {
       if ('hymn' in block) {
         for (let page = 1; page <= block.pages; page++) {
-          const data = await input.hymnSlide(block.hymn, page);
-          const sheet = surface({ bg: 'FFFFFF', decor: [] });
-          sheet.addImage({ data, x: 0, y: 0, w: SLIDE_W, h: SLIDE_H });
+          slides.push({ bg: 'FFFFFF', elements: [{ type: 'image', src: input.hymnKey(block.hymn, page), x: 0, y: 0, w: SLIDE_W, h: SLIDE_H }] });
         }
         continue;
       }
@@ -567,7 +551,7 @@ export async function buildWorshipPptx(input: WorshipDeckInput): Promise<{ buffe
           // 번호·역할은 왼쪽 상자에 따로 넣고, 본문 줄 수만큼 아래를 띄워 다음 절의 첫 줄과 높이를 맞춘다.
           addText(
             body,
-            page.map((row, i) => ({ text: row.label || ' ', after: (row.lines.length - 1) * spacing.line + gapAfter(i) })),
+            page.map((row, i) => ({ text: row.label || ' ', after: (row.lines.length - 1) * spacing.line + gapAfter(i) })),
             { x: 0.8, y: BODY_Y, w: labelW, h: BODY_H },
             { align: 'left', valign: 'top', font: BODY_FONT, size: 22, line: spacing.line, bold: true, color: pageStyle.label },
           );
@@ -591,6 +575,7 @@ export async function buildWorshipPptx(input: WorshipDeckInput): Promise<{ buffe
     }
   }
 
-  const buffer = (await pptx.write({ outputType: 'nodebuffer' })) as Buffer;
-  return { buffer, slides };
+  return { version: 1, title: `${input.churchName} ${input.serviceName}`.trim(), slides };
 }
+
+export { renderDeckPptx };

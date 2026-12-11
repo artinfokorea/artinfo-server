@@ -19,7 +19,7 @@ function setup(services: { name: string; items: { item: string; detail: string |
   const jobs = { findById: jest.fn().mockResolvedValue(job), update: jest.fn() };
   const s3 = {
     readObject: jest.fn().mockResolvedValue(Buffer.from('%PDF-1.4')),
-    uploadStream: jest.fn().mockResolvedValue({ key: 'test/onchurch/worship-ppt/3/7/1.pptx' }),
+    uploadStream: jest.fn().mockImplementation((_b: Buffer, _t: string, path: string) => Promise.resolve({ key: `test/${path}` })),
     deleteKeys: jest.fn(),
     keyOfUrl: jest.fn().mockReturnValue(null),
   };
@@ -50,7 +50,7 @@ describe('OnchurchWorshipPptJobUseCase.process', () => {
     expect(gpt.extract).toHaveBeenCalledWith(Buffer.from('%PDF-1.4'), 'application/pdf', '주보.pdf');
     expect(jobs.update).toHaveBeenLastCalledWith(7, {
       status: 'done',
-      files: [{ name: '2026-12-13 주일 예배.pptx', key: 'test/onchurch/worship-ppt/3/7/1.pptx', slides: 2 }],
+      files: [{ name: '2026-12-13 주일 예배.pptx', key: 'test/onchurch/worship-ppt/3/7/1.pptx', slides: 2, deckKey: 'test/onchurch/worship-ppt/3/7/1.json' }],
       bulletinKey: null,
       error: null,
     });
