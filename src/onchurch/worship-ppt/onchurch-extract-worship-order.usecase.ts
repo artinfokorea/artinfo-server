@@ -28,11 +28,17 @@ export class OnchurchExtractWorshipOrderUseCase {
   }
 
   async execute(userId: number, file: UploadFile | undefined): Promise<WorshipOrderExtraction & { remaining: number | null }> {
+    const { remaining } = await this.reserve(userId, file);
+    const extraction = await this.gpt.extract(file!.buffer, file!.mimetype, file!.originalname);
+    return { ...extraction, remaining };
+  }
+
+  /** 파일을 확인하고 이번 달 사용 횟수를 하나 쓴다. 분석에 실패해도 비용이 발생할 수 있으므로 GPT 호출 전에 기록한다. */
+  async reserve(userId: number, file: UploadFile | undefined) {
     const { church, isTest } = await this.getManagedChurch(userId);
     if (!file) throw new BadRequestException('주보 파일을 올려 주세요.');
     if (!ALLOWED_TYPES.includes(file.mimetype)) throw new BadRequestException('PDF, JPG, PNG, WEBP 파일만 올릴 수 있습니다.');
 
-    // 분석에 실패해도 비용이 발생할 수 있으므로 GPT 호출 전에 기록한다.
     let remaining: number | null = null;
     if (isTest) {
       await this.usage.record(church.id, userId, USAGE_KIND);
@@ -42,12 +48,10 @@ export class OnchurchExtractWorshipOrderUseCase {
         throw new HttpException(`이번 달 주보 분석 ${MONTHLY_LIMIT}회를 모두 사용했어요. 다음 달에 다시 이용할 수 있어요.`, HttpStatus.TOO_MANY_REQUESTS);
       }
     }
-
-    const extraction = await this.gpt.extract(file.buffer, file.mimetype, file.originalname);
-    return { ...extraction, remaining };
+    return { church, isTest, remaining };
   }
 
-  private async getManagedChurch(userId: number) {
+  async getManagedChurch(userId: number) {
     const church = await this.managerResolver.resolveManagedChurch(userId);
     if (!church) throw new ForbiddenException('교회 관리자만 사용할 수 있습니다.');
     const owner = await this.userRepository.findOneOrThrowById(church.ownerId);

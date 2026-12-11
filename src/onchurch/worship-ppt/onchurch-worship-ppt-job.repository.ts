@@ -1,0 +1,110 @@
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { DataSource } from 'typeorm';
+
+export type WorshipPptJobStatus = 'pending' | 'processing' | 'done' | 'failed';
+
+/** 만든 PPT 한 개(주보에 예배가 여럿이면 예배마다 하나) */
+export type WorshipPptJobFile = { name: string; key: string; slides: number };
+
+export type WorshipPptJobRow = {
+  id: number;
+  churchId: number;
+  userId: number;
+  status: WorshipPptJobStatus;
+  bulletinName: string;
+  bulletinKey: string | null;
+  templateId: string;
+  colors: { main: string; point: string };
+  files: WorshipPptJobFile[];
+  error: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const COLUMNS = `id, church_id AS "churchId", user_id AS "userId", status, bulletin_name AS "bulletinName", bulletin_key AS "bulletinKey",
+  template_id AS "templateId", colors, files, error, created_at AS "createdAt", updated_at AS "updatedAt"`;
+
+/** 주보 → PPT 서버 작업. 화면을 닫아도 작업이 이어지고, 교회의 '만든 PPT' 목록이 된다. */
+@Injectable()
+export class OnchurchWorshipPptJobRepository implements OnModuleInit {
+  private readonly logger = new Logger(OnchurchWorshipPptJobRepository.name);
+
+  constructor(private readonly dataSource: DataSource) {}
+
+  async onModuleInit(): Promise<void> {
+    try {
+      await this.dataSource.query(`
+        CREATE TABLE IF NOT EXISTS onchurch_worship_ppt_jobs (
+          id SERIAL PRIMARY KEY,
+          church_id INTEGER NOT NULL,
+          user_id INTEGER NOT NULL,
+          status VARCHAR(20) NOT NULL DEFAULT 'pending',
+          bulletin_name VARCHAR(255) NOT NULL,
+          bulletin_key VARCHAR(500),
+          template_id VARCHAR(40) NOT NULL,
+          colors JSONB NOT NULL,
+          files JSONB NOT NULL DEFAULT '[]'::jsonb,
+          error TEXT,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )`);
+      await this.dataSource.query(
+        `CREATE INDEX IF NOT EXISTS idx_onchurch_worship_ppt_jobs_church_created ON onchurch_worship_ppt_jobs (church_id, created_at DESC)`,
+      );
+    } catch (e) {
+      this.logger.error(`onchurch_worship_ppt_jobs 준비 실패: ${(e as Error).message}`);
+    }
+  }
+
+  async create(job: {
+    churchId: number;
+    userId: number;
+    bulletinName: string;
+    templateId: string;
+    colors: { main: string; point: string };
+  }): Promise<WorshipPptJobRow> {
+    const rows: WorshipPptJobRow[] = await this.dataSource.query(
+      `INSERT INTO onchurch_worship_ppt_jobs (church_id, user_id, bulletin_name, template_id, colors)
+       VALUES ($1, $2, $3, $4, $5::jsonb) RETURNING ${COLUMNS}`,
+      [job.churchId, job.userId, job.bulletinName, job.templateId, JSON.stringify(job.colors)],
+    );
+    return rows[0];
+  }
+
+  async findById(id: number): Promise<WorshipPptJobRow | null> {
+    const rows: WorshipPptJobRow[] = await this.dataSource.query(`SELECT ${COLUMNS} FROM onchurch_worship_ppt_jobs WHERE id = $1`, [id]);
+    return rows[0] ?? null;
+  }
+
+  async listByChurch(churchId: number, limit: number): Promise<WorshipPptJobRow[]> {
+    return this.dataSource.query(`SELECT ${COLUMNS} FROM onchurch_worship_ppt_jobs WHERE church_id = $1 ORDER BY created_at DESC LIMIT $2`, [churchId, limit]);
+  }
+
+  async update(
+    id: number,
+    patch: { status?: WorshipPptJobStatus; bulletinKey?: string | null; files?: WorshipPptJobFile[]; error?: string | null },
+  ): Promise<void> {
+    await this.dataSource.query(
+      `UPDATE onchurch_worship_ppt_jobs SET
+         status = COALESCE($2, status),
+         bulletin_key = CASE WHEN $3::boolean THEN $4 ELSE bulletin_key END,
+         files = COALESCE($5::jsonb, files),
+         error = CASE WHEN $6::boolean THEN $7 ELSE error END,
+         updated_at = now()
+       WHERE id = $1`,
+      [
+        id,
+        patch.status ?? null,
+        'bulletinKey' in patch,
+        patch.bulletinKey ?? null,
+        patch.files ? JSON.stringify(patch.files) : null,
+        'error' in patch,
+        patch.error ?? null,
+      ],
+    );
+  }
+
+  async delete(id: number): Promise<void> {
+    await this.dataSource.query(`DELETE FROM onchurch_worship_ppt_jobs WHERE id = $1`, [id]);
+  }
+}

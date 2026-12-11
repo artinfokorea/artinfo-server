@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { S3Client, GetObjectCommand, PutObjectCommand, PutObjectCommandOutput, ObjectCannedACL, DeleteObjectsCommand } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import * as path from 'path';
 import { UploadImageIsNotValid } from '@/system/exception/system.exception';
 
@@ -64,6 +65,26 @@ export class AwsS3Service {
     }
   }
 
+  /** 비공개 객체를 잠깐 내려받을 수 있는 주소. fileName 을 주면 그 이름으로 저장된다. */
+  async presignGet(key: string, expiresIn: number, fileName?: string): Promise<string> {
+    const command = new GetObjectCommand({
+      Bucket: this.BUCKET,
+      Key: key,
+      ...(fileName ? { ResponseContentDisposition: `attachment; filename*=UTF-8''${encodeURIComponent(fileName)}` } : {}),
+    });
+    return getSignedUrl(this.s3Client, command, { expiresIn });
+  }
+
+  /** 객체 키로 지운다 (best-effort — 실패해도 로그만 남긴다). */
+  async deleteKeys(keys: string[]): Promise<void> {
+    if (keys.length === 0) return;
+    try {
+      await this.s3Client.send(new DeleteObjectsCommand({ Bucket: this.BUCKET, Delete: { Objects: keys.map(Key => ({ Key })), Quiet: true } }));
+    } catch (err) {
+      console.error('Error deleting from S3:', err);
+    }
+  }
+
   /** 이 버킷의 공개 URL 이면 객체 키로, 아니면 null (다른 호스트의 이미지는 건드리지 않는다) */
   keyOfUrl(url: string): string | null {
     const prefix = `https://${this.BUCKET}.s3.${process.env['AWS_REGION']}.amazonaws.com/`;
@@ -84,9 +105,7 @@ export class AwsS3Service {
     for (let i = 0; i < keys.length; i += 1000) {
       const chunk = keys.slice(i, i + 1000);
       try {
-        await this.s3Client.send(
-          new DeleteObjectsCommand({ Bucket: this.BUCKET, Delete: { Objects: chunk.map(Key => ({ Key })), Quiet: true } }),
-        );
+        await this.s3Client.send(new DeleteObjectsCommand({ Bucket: this.BUCKET, Delete: { Objects: chunk.map(Key => ({ Key })), Quiet: true } }));
       } catch (err) {
         console.error('Error deleting from S3:', err);
       }
