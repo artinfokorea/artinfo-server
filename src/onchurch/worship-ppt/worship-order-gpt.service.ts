@@ -2,6 +2,9 @@ import { BadGatewayException, Injectable, Logger } from '@nestjs/common';
 import OpenAI from 'openai';
 import { normalizeWorshipOrder, WORSHIP_ORDER_PROMPT, WorshipOrderExtraction } from '@/onchurch/worship-ppt/worship-order';
 
+// gpt-5 는 2026-12-11 에 OpenAI 가 닫았다(404). 권장 대체 모델이 gpt-6.2-sol.
+const WORSHIP_ORDER_MODEL = process.env['WORSHIP_ORDER_MODEL'] || 'gpt-6.2-sol';
+
 /** 주보 파일(PDF·이미지)을 GPT 로 읽어 예배 순서를 뽑는다. */
 @Injectable()
 export class WorshipOrderGptService {
@@ -17,7 +20,7 @@ export class WorshipOrderGptService {
         : { type: 'image_url', image_url: { url: `data:${mimetype};base64,${base64}`, detail: 'high' } };
     try {
       const response = await this.openai.chat.completions.create({
-        model: 'gpt-5',
+        model: WORSHIP_ORDER_MODEL,
         reasoning_effort: 'low',
         response_format: { type: 'json_object' },
         messages: [
