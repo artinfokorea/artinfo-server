@@ -19,7 +19,8 @@ export class Holy365QtGenerator {
 
     try {
       const response = await this.client.chat.completions.create({
-        model: process.env['HOLY365_QT_MODEL'] || 'gpt-5',
+        // gpt-5 는 2026-12-11 에 OpenAI 가 닫았다(404). 권장 대체 모델이 gpt-6.2-sol.
+        model: process.env['HOLY365_QT_MODEL'] || 'gpt-6.2-sol',
         // 해설 · 질문은 깊은 추론보다 본문을 따라가는 글쓰기라 low 로 충분하고 훨씬 빠르다 (기본 medium 은 70절에 3분 넘게 걸렸다)
         reasoning_effort: 'low',
         response_format: { type: 'json_object' },
