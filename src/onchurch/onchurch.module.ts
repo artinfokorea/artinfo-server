@@ -16,6 +16,7 @@ import { OnchurchBulletinModule } from '@/onchurch/bulletin/onchurch-bulletin.mo
 import { OnchurchCommunityModule } from '@/onchurch/community/onchurch-community.module';
 import { OnchurchSaintModule } from '@/onchurch/saint/onchurch-saint.module';
 import { OnchurchVisitationModule } from '@/onchurch/visitation/onchurch-visitation.module';
+import { OnchurchFinanceModule } from '@/onchurch/finance/onchurch-finance.module';
 import { OnchurchAttendanceModule } from '@/onchurch/attendance/onchurch-attendance.module';
 import { OnchurchMasterModule } from '@/onchurch/master/onchurch-master.module';
 import { OnchurchCommunityBlockModule } from '@/onchurch/community-block/onchurch-community-block.module';
@@ -46,6 +47,7 @@ import { OnchurchChurchExportModule } from '@/onchurch/export/onchurch-church-ex
     OnchurchCommunityModule,
     OnchurchSaintModule,
     OnchurchVisitationModule,
+    OnchurchFinanceModule,
     OnchurchAttendanceModule,
     OnchurchMasterModule,
     OnchurchAppVersionModule,
