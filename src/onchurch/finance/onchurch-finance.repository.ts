@@ -62,6 +62,14 @@ export class OnchurchFinanceRepository implements OnModuleInit {
         opening_balance BIGINT NOT NULL DEFAULT 0,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
       )`);
+    // 교회 대표가 재정 장부를 보도록 지정한 사람(대표 본인은 늘 볼 수 있어 넣지 않는다)
+    await this.dataSource.query(`
+      CREATE TABLE IF NOT EXISTS onchurch_finance_viewers (
+        church_id INTEGER NOT NULL,
+        user_id INTEGER NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (church_id, user_id)
+      )`);
   }
 
   // ── 장부 ─────────────────────────────────────────
@@ -185,6 +193,27 @@ export class OnchurchFinanceRepository implements OnModuleInit {
   }
 
   // ── 설정 ─────────────────────────────────────────
+
+  async listViewerIds(churchId: number): Promise<number[]> {
+    const rows: { user_id: number }[] = await this.dataSource.query(`SELECT user_id FROM onchurch_finance_viewers WHERE church_id = $1 ORDER BY user_id`, [
+      churchId,
+    ]);
+    return rows.map(r => Number(r.user_id));
+  }
+
+  async isViewer(churchId: number, userId: number): Promise<boolean> {
+    const rows: unknown[] = await this.dataSource.query(`SELECT 1 FROM onchurch_finance_viewers WHERE church_id = $1 AND user_id = $2`, [churchId, userId]);
+    return rows.length > 0;
+  }
+
+  async setViewers(churchId: number, userIds: number[]): Promise<void> {
+    await this.dataSource.transaction(async m => {
+      await m.query(`DELETE FROM onchurch_finance_viewers WHERE church_id = $1`, [churchId]);
+      if (userIds.length > 0) {
+        await m.query(`INSERT INTO onchurch_finance_viewers (church_id, user_id) SELECT $1, unnest($2::int[]) ON CONFLICT DO NOTHING`, [churchId, userIds]);
+      }
+    });
+  }
 
   async getOpeningBalance(churchId: number): Promise<number> {
     const rows: { v: number }[] = await this.dataSource.query(`SELECT opening_balance::float8 AS v FROM onchurch_finance_settings WHERE church_id = $1`, [

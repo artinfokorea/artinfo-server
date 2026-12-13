@@ -40,6 +40,10 @@ export type FinanceReportView = {
   rows: ReportRow[];
 };
 
+export type FinanceAccessView = { canView: boolean; isOwner: boolean; viewerIds: number[] };
+
+const MAX_VIEWERS = 50;
+
 /** 화면에서 온 잘못된 값은 400 으로 */
 function guard<T>(fn: () => T): T {
   try {
@@ -57,10 +61,34 @@ export class OnchurchFinanceUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
 
+  /** 교회 대표는 늘, 다른 관리자는 대표가 지정했을 때만 재정 장부를 본다 */
   private async churchId(userId: number): Promise<number> {
     const church = await this.managerResolver.resolveManagedChurch(userId);
     if (!church) throw new ForbiddenException('교회 관리자만 재정 장부를 볼 수 있어요.');
+    if (church.ownerId !== userId && !(await this.repo.isViewer(church.id, userId))) {
+      throw new ForbiddenException('재정 관리는 교회 대표가 지정한 사람만 볼 수 있어요.');
+    }
     return church.id;
+  }
+
+  /** 화면이 재정 메뉴를 보일지, 대표라면 지금 지정된 사람까지 */
+  async access(userId: number): Promise<FinanceAccessView> {
+    const church = await this.managerResolver.resolveManagedChurch(userId);
+    if (!church) return { canView: false, isOwner: false, viewerIds: [] };
+    if (church.ownerId === userId) return { canView: true, isOwner: true, viewerIds: await this.repo.listViewerIds(church.id) };
+    return { canView: await this.repo.isViewer(church.id, userId), isOwner: false, viewerIds: [] };
+  }
+
+  /** 볼 수 있는 사람을 통째로 바꾼다(대표만). 이 교회 관리자가 아닌 번호는 넣어 둬도 아무 권한이 생기지 않는다. */
+  async setViewers(userId: number, raw: unknown): Promise<FinanceAccessView> {
+    const church = await this.managerResolver.resolveManagedChurch(userId);
+    if (!church || church.ownerId !== userId) throw new ForbiddenException('재정 관리를 볼 사람은 교회 대표만 정할 수 있어요.');
+    if (!Array.isArray(raw) || raw.length > MAX_VIEWERS || !raw.every(v => Number.isInteger(v) && v > 0)) {
+      throw new BadRequestException('볼 수 있는 사람 목록이 올바르지 않아요.');
+    }
+    const ids = [...new Set(raw as number[])].filter(id => id !== church.ownerId);
+    await this.repo.setViewers(church.id, ids);
+    return { canView: true, isOwner: true, viewerIds: ids.sort((a, b) => a - b) };
   }
 
   /** 항목이 하나도 없는 교회는 기본 항목을 넣어 준다 */
