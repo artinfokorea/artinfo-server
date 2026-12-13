@@ -37,12 +37,7 @@ export type OnchurchChurchOverviewRow = {
 };
 
 export interface IOnchurchChurchOverviewRepository {
-  findPage(params: {
-    keyword: string | null;
-    publishedOnly: boolean;
-    page: number;
-    size: number;
-  }): Promise<PagingItems<OnchurchChurchOverviewRow>>;
+  findPage(params: { keyword: string | null; publishedOnly: boolean; page: number; size: number }): Promise<PagingItems<OnchurchChurchOverviewRow>>;
   findOwnerIdByChurchId(churchId: number): Promise<number | null>;
   // 가계부 메모에 쓸 교회 이름. 대상 교회가 없으면 null.
   findNameById(churchId: number): Promise<string | null>;

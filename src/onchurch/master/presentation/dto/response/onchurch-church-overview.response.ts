@@ -64,7 +64,7 @@ export class OnchurchChurchOverviewListResponse {
 
   constructor(params: { items: OnchurchChurchOverviewRow[]; totalCount: number }) {
     const now = new Date();
-    this.items = params.items.map((row) => new OnchurchChurchOverviewResponse(row, now));
+    this.items = params.items.map(row => new OnchurchChurchOverviewResponse(row, now));
     this.totalCount = params.totalCount;
   }
 }

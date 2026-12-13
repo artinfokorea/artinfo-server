@@ -52,7 +52,7 @@ export class OnchurchExtractWorshipOrderUseCase {
   }
 
   async getManagedChurch(userId: number) {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'ppt');
     if (!church) throw new ForbiddenException('교회 관리자만 사용할 수 있습니다.');
     const owner = await this.userRepository.findOneOrThrowById(church.ownerId);
     return { church, isTest: owner.isTest };

@@ -1,15 +1,9 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
 import { SystemService } from '@/system/service/system.service';
-import {
-  IOnchurchUserRepository,
-  ONCHURCH_USER_REPOSITORY,
-} from '@/onchurch/user/domain/repository/onchurch-user.repository.interface';
+import { IOnchurchUserRepository, ONCHURCH_USER_REPOSITORY } from '@/onchurch/user/domain/repository/onchurch-user.repository.interface';
 import { ONCHURCH_USER_ROLE } from '@/onchurch/user/domain/entity/onchurch-user.entity';
 import { BulkSmsResult } from '@/onchurch/master/presentation/dto/response/onchurch-bulk-sms-result.response';
-import {
-  IOnchurchSmsLogRepository,
-  ONCHURCH_SMS_LOG_REPOSITORY,
-} from '@/onchurch/master/domain/repository/onchurch-sms-log.repository.interface';
+import { IOnchurchSmsLogRepository, ONCHURCH_SMS_LOG_REPOSITORY } from '@/onchurch/master/domain/repository/onchurch-sms-log.repository.interface';
 import { OnchurchSmsRecipientResult } from '@/onchurch/master/domain/entity/onchurch-sms-log.entity';
 
 // LMS 장문 문자 최대 본문 길이(바이트). 한글 2바이트 기준으로 계산한다.

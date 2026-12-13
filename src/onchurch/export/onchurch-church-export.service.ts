@@ -41,10 +41,10 @@ export class OnchurchChurchExportService {
     private readonly s3: AwsS3Service,
   ) {}
 
-  /** 교회 대표(소유자) 계정만 — 성도 개인정보가 통째로 나가는 기능이라 공동 관리자에게는 열지 않는다. */
+  /** 교회 마스터만 — 성도 개인정보가 통째로 나가는 기능이라 영역만 맡은 사람에게는 열지 않는다. */
   private async resolveOwnedChurch(userId: number) {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
-    if (!church || church.ownerId !== userId) throw new OnchurchExportForbidden();
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'master');
+    if (!church) throw new OnchurchExportForbidden();
     return church;
   }
 

@@ -17,7 +17,7 @@ export class OnchurchCreateMyNoticeUseCase {
   ) {}
 
   async execute(userId: number, command: OnchurchNoticeWriteCommand): Promise<OnchurchNotice> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchNoticeChurchNotConfigured();
     const notice = await this.noticeRepository.create(church.id, command);
     // 교회 사람들에게 앱 알림 — 응답을 기다리게 하지 않는다 (발송 실패는 서비스가 삼킨다)

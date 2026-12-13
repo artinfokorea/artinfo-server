@@ -13,7 +13,7 @@ export class OnchurchDeleteMyEventUseCase {
   ) {}
 
   async execute(userId: number, eventId: number): Promise<void> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchEventChurchNotConfigured();
     const owned = await this.eventRepository.findOwnedById(church.id, eventId);
     if (!owned) throw new OnchurchEventNotFound();

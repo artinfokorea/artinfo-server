@@ -16,7 +16,7 @@ export class OnchurchListMyNoticeCategoriesUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number): Promise<OnchurchNoticeCategory[]> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) return [];
     // 카테고리를 처음 열 때 '전체' 보기 카테고리를 자동 생성한다(이미 삭제했다면 재생성하지 않음).
     await this.repo.ensureAllCategory(church.id);
@@ -31,7 +31,7 @@ export class OnchurchRestoreMyNoticeAllCategoryUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number): Promise<OnchurchNoticeCategory[]> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchNoticeChurchNotConfigured();
     await this.repo.restoreAllCategory(church.id);
     return this.repo.findAllByChurchId(church.id);
@@ -58,7 +58,7 @@ export class OnchurchCreateMyNoticeCategoryUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, command: OnchurchNoticeCategoryWriteCommand): Promise<OnchurchNoticeCategory> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchNoticeChurchNotConfigured();
     return this.repo.create(church.id, command);
   }
@@ -71,7 +71,7 @@ export class OnchurchUpdateMyNoticeCategoryUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, id: number, command: OnchurchNoticeCategoryWriteCommand): Promise<OnchurchNoticeCategory> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchNoticeChurchNotConfigured();
     const owned = await this.repo.findOwnedById(church.id, id);
     if (!owned) throw new OnchurchNoticeCategoryNotFound();
@@ -86,7 +86,7 @@ export class OnchurchDeleteMyNoticeCategoryUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, id: number): Promise<void> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchNoticeChurchNotConfigured();
     const owned = await this.repo.findOwnedById(church.id, id);
     if (!owned) throw new OnchurchNoticeCategoryNotFound();

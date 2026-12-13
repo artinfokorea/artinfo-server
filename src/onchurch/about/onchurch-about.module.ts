@@ -17,10 +17,7 @@ import { OnchurchVisionController } from '@/onchurch/about/presentation/controll
 import { OnchurchHistoryController } from '@/onchurch/about/presentation/controller/onchurch-history.controller';
 import { OnchurchStaffController } from '@/onchurch/about/presentation/controller/onchurch-staff.controller';
 import { OnchurchPublicAboutController } from '@/onchurch/about/presentation/controller/onchurch-public-about.controller';
-import {
-  OnchurchScanMyPastorUseCase,
-  OnchurchUpsertMyPastorUseCase,
-} from '@/onchurch/about/application/usecase/onchurch-pastor.usecase';
+import { OnchurchScanMyPastorUseCase, OnchurchUpsertMyPastorUseCase } from '@/onchurch/about/application/usecase/onchurch-pastor.usecase';
 import {
   OnchurchListMyVisionsUseCase,
   OnchurchCreateMyVisionUseCase,
@@ -43,17 +40,8 @@ import { OnchurchListPublicAboutUseCase } from '@/onchurch/about/application/use
 import { OnchurchChurchModule } from '@/onchurch/church/onchurch-church.module';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([OnchurchPastor, OnchurchVision, OnchurchHistory, OnchurchStaff]),
-    OnchurchChurchModule,
-  ],
-  controllers: [
-    OnchurchPastorController,
-    OnchurchVisionController,
-    OnchurchHistoryController,
-    OnchurchStaffController,
-    OnchurchPublicAboutController,
-  ],
+  imports: [TypeOrmModule.forFeature([OnchurchPastor, OnchurchVision, OnchurchHistory, OnchurchStaff]), OnchurchChurchModule],
+  controllers: [OnchurchPastorController, OnchurchVisionController, OnchurchHistoryController, OnchurchStaffController, OnchurchPublicAboutController],
   providers: [
     { provide: ONCHURCH_PASTOR_REPOSITORY, useClass: OnchurchPastorRepository },
     { provide: ONCHURCH_VISION_REPOSITORY, useClass: OnchurchVisionRepository },

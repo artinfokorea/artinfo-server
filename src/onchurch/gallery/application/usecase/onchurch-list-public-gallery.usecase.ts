@@ -1,8 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import {
-  ONCHURCH_GALLERY_REPOSITORY,
-  IOnchurchGalleryRepository,
-} from '@/onchurch/gallery/domain/repository/onchurch-gallery.repository.interface';
+import { ONCHURCH_GALLERY_REPOSITORY, IOnchurchGalleryRepository } from '@/onchurch/gallery/domain/repository/onchurch-gallery.repository.interface';
 import {
   ONCHURCH_GALLERY_CATEGORY_REPOSITORY,
   IOnchurchGalleryCategoryRepository,
@@ -47,38 +44,25 @@ export class OnchurchListPublicGalleryUseCase {
     @Inject(ONCHURCH_USER_REPOSITORY) private readonly userRepo: IOnchurchUserRepository,
   ) {}
 
-  async execute(
-    slug: string,
-    params: { categoryId?: number | null; page: number; size: number; viewerUserId?: number | null },
-  ): Promise<PublicGalleryView> {
+  async execute(slug: string, params: { categoryId?: number | null; page: number; size: number; viewerUserId?: number | null }): Promise<PublicGalleryView> {
     const church = await this.churchRepo.findBySlug(slug);
     if (!church) return { categories: [], groups: [], totalCount: 0 };
 
     // 회원공개 사진은 이 교회 소속(역할 무관) 로그인 사용자에게만 보인다.
-    const isMember =
-      params.viewerUserId != null && !!(await this.userRepo.findMemberByChurchId(church.id, params.viewerUserId));
+    const isMember = params.viewerUserId != null && !!(await this.userRepo.findMemberByChurchId(church.id, params.viewerUserId));
 
     const skip = Math.max(0, (params.page - 1) * params.size);
     const take = Math.min(60, Math.max(1, params.size));
 
     // 카테고리 칩은 첫 페이지에서만 내려준다 (이후 무한스크롤 요청에는 불필요).
-    const categoriesPromise =
-      params.page === 1 ? this.categoryRepo.findActiveByChurchId(church.id) : Promise.resolve([]);
+    const categoriesPromise = params.page === 1 ? this.categoryRepo.findActiveByChurchId(church.id) : Promise.resolve([]);
 
     // 한 교회의 갤러리는 규모가 작아 전체를 가져와 메모리에서 묶고 페이징한다(페이지 경계에서 묶음이 갈리지 않게).
-    const [categories, allPhotos] = await Promise.all([
-      categoriesPromise,
-      this.galleryRepo.findActiveByChurchId(church.id),
-    ]);
+    const [categories, allPhotos] = await Promise.all([categoriesPromise, this.galleryRepo.findActiveByChurchId(church.id)]);
 
-    const visiblePhotos = isMember
-      ? allPhotos
-      : allPhotos.filter((p) => p.visibility !== ONCHURCH_GALLERY_VISIBILITY.MEMBER);
+    const visiblePhotos = isMember ? allPhotos : allPhotos.filter(p => p.visibility !== ONCHURCH_GALLERY_VISIBILITY.MEMBER);
 
-    const filtered =
-      params.categoryId != null
-        ? visiblePhotos.filter((p) => p.categoryId === params.categoryId)
-        : visiblePhotos;
+    const filtered = params.categoryId != null ? visiblePhotos.filter(p => p.categoryId === params.categoryId) : visiblePhotos;
 
     const groups = this.groupPhotos(filtered);
     const totalCount = groups.length;
@@ -111,7 +95,7 @@ export class OnchurchListPublicGalleryUseCase {
         coverUrl: cover.photoUrl,
         grad: cover.grad,
         count: sorted.length,
-        photos: sorted.map((p) => ({
+        photos: sorted.map(p => ({
           id: p.id,
           photoUrl: p.photoUrl,
           grad: p.grad,

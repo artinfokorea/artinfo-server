@@ -21,7 +21,7 @@ export class OnchurchListMyVisitationTypesUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number): Promise<OnchurchVisitationType[]> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'saints');
     if (!church) return [];
     // 소프트 삭제분까지 0건이면(=한 번도 설정한 적 없음) 기본 종류를 자동 시드한다.
     const total = await this.repo.countAllIncludingDeleted(church.id);
@@ -39,7 +39,7 @@ export class OnchurchCreateMyVisitationTypeUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, name: string): Promise<OnchurchVisitationType> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'saints');
     if (!church) throw new OnchurchVisitationChurchNotConfigured();
     const existing = await this.repo.findByName(church.id, name);
     if (existing) throw new OnchurchVisitationTypeDuplicated();
@@ -56,7 +56,7 @@ export class OnchurchDeleteMyVisitationTypeUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, id: number): Promise<void> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'saints');
     if (!church) throw new OnchurchVisitationChurchNotConfigured();
     const owned = await this.repo.findOwnedById(church.id, id);
     if (!owned) throw new OnchurchVisitationTypeNotFound();

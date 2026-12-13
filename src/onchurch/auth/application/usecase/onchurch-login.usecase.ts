@@ -35,11 +35,7 @@ export class OnchurchLoginUseCase {
       if (!belongs) throw new OnchurchNotChurchMember();
     } else {
       // 랜딩(관리 콘솔)에서 로그인하는 경우, 오너/관리자/마스터 계정만 허용한다.
-      if (
-        user.role !== ONCHURCH_USER_ROLE.OWNER &&
-        user.role !== ONCHURCH_USER_ROLE.ADMIN &&
-        user.role !== ONCHURCH_USER_ROLE.MASTER
-      )
+      if (user.role !== ONCHURCH_USER_ROLE.OWNER && user.role !== ONCHURCH_USER_ROLE.ADMIN && user.role !== ONCHURCH_USER_ROLE.MASTER)
         throw new OnchurchNotAdmin();
     }
 

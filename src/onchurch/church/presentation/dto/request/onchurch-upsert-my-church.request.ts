@@ -71,18 +71,33 @@ export class OnchurchUpsertMyChurchRequest {
   enabledPages: string[];
 
   @ArrayType()
-  @ApiProperty({ type: [String], required: false, description: '홈페이지 섹션 노출 순서', example: ['banner', 'hero', 'worship', 'sermons', 'visit', 'pastor'] })
+  @ApiProperty({
+    type: [String],
+    required: false,
+    description: '홈페이지 섹션 노출 순서',
+    example: ['banner', 'hero', 'worship', 'sermons', 'visit', 'pastor'],
+  })
   homeSectionOrder?: string[];
 
   @IsOptional()
   @ArrayType()
-  @ApiProperty({ type: [String], required: false, description: "홈 '바로가기' 노출 항목(순서 포함). 비면 기본", example: ['worship', 'sermons', 'gallery', 'instagram'] })
+  @ApiProperty({
+    type: [String],
+    required: false,
+    description: "홈 '바로가기' 노출 항목(순서 포함). 비면 기본",
+    example: ['worship', 'sermons', 'gallery', 'instagram'],
+  })
   homeQuickLinks?: string[];
 
   @IsOptional()
   @ValidateNested()
   @Type(() => OnchurchHomeCustomLinkRequest)
-  @ApiProperty({ type: OnchurchHomeCustomLinkRequest, required: false, nullable: true, description: "홈 '바로가기' 커스텀 항목(제목·설명·이동 주소). 없으면 null" })
+  @ApiProperty({
+    type: OnchurchHomeCustomLinkRequest,
+    required: false,
+    nullable: true,
+    description: "홈 '바로가기' 커스텀 항목(제목·설명·이동 주소). 없으면 null",
+  })
   homeCustomLink?: OnchurchHomeCustomLinkRequest | null;
 
   @IsOptional()

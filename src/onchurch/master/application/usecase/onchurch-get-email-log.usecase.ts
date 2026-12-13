@@ -1,13 +1,7 @@
 import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import {
-  IOnchurchUserRepository,
-  ONCHURCH_USER_REPOSITORY,
-} from '@/onchurch/user/domain/repository/onchurch-user.repository.interface';
+import { IOnchurchUserRepository, ONCHURCH_USER_REPOSITORY } from '@/onchurch/user/domain/repository/onchurch-user.repository.interface';
 import { ONCHURCH_USER_ROLE } from '@/onchurch/user/domain/entity/onchurch-user.entity';
-import {
-  IOnchurchEmailLogRepository,
-  ONCHURCH_EMAIL_LOG_REPOSITORY,
-} from '@/onchurch/master/domain/repository/onchurch-email-log.repository.interface';
+import { IOnchurchEmailLogRepository, ONCHURCH_EMAIL_LOG_REPOSITORY } from '@/onchurch/master/domain/repository/onchurch-email-log.repository.interface';
 import { OnchurchEmailLog } from '@/onchurch/master/domain/entity/onchurch-email-log.entity';
 
 // 발송 진행 상황 폴링용 — 단건 로그 조회(상태·카운터·수신자별 결과 포함).

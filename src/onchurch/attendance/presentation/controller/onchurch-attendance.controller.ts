@@ -27,11 +27,7 @@ export class OnchurchAttendanceController {
   ) {}
 
   @RestApiGet(OnchurchAttendanceSessionResponse, { path: '/me', description: '특정 날짜·예배의 출석 성도 목록', auth: [USER_TYPE.CLIENT] })
-  async getSession(
-    @AuthSignature() s: UserSignature,
-    @Query('date') date: string,
-    @Query('serviceType') serviceType: string,
-  ) {
+  async getSession(@AuthSignature() s: UserSignature, @Query('date') date: string, @Query('serviceType') serviceType: string) {
     return new OnchurchAttendanceSessionResponse(await this.getSessionUseCase.execute(s.id, date, serviceType));
   }
 

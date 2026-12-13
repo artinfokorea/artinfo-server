@@ -3,10 +3,7 @@ import { ONCHURCH_CHURCH_REPOSITORY, IOnchurchChurchRepository } from '@/onchurc
 import { ONCHURCH_USER_REPOSITORY, IOnchurchUserRepository } from '@/onchurch/user/domain/repository/onchurch-user.repository.interface';
 import { OnchurchChurch } from '@/onchurch/church/domain/entity/onchurch-church.entity';
 import { OnchurchUser } from '@/onchurch/user/domain/entity/onchurch-user.entity';
-import {
-  OnchurchChurchNotFound,
-  OnchurchSubscriptionRequired,
-} from '@/onchurch/church/domain/exception/onchurch-church.exception';
+import { OnchurchChurchNotFound, OnchurchSubscriptionRequired } from '@/onchurch/church/domain/exception/onchurch-church.exception';
 import { OnchurchChurchRequiredService } from '@/onchurch/church/application/service/onchurch-church-required.service';
 import { OnchurchChurchManagerResolver } from '@/onchurch/church/application/service/onchurch-church-manager.resolver';
 import { AwsSesService } from '@/aws/ses/aws-ses.service';
@@ -57,7 +54,7 @@ export class OnchurchPublishMyChurchUseCase {
   async execute(userId: number, isPublished: boolean): Promise<PublishResult> {
     // 관리자도 발행할 수 있도록, 실제 교회 소유자(owner_id) 기준으로 동작한다.
     // 구독(무료체험/결제)은 오너의 user 레코드에 귀속된다.
-    const ownerId = await this.managerResolver.resolveOwnerId(userId);
+    const ownerId = await this.managerResolver.resolveOwnerId(userId, 'site');
 
     if (!isPublished) {
       const church = await this.churchRepository.updatePublished(ownerId, false);
@@ -69,7 +66,7 @@ export class OnchurchPublishMyChurchUseCase {
     if (!existing) throw new OnchurchChurchNotFound();
     await this.requiredService.validateOrThrow(existing);
 
-    let user = await this.userRepository.findOneOrThrowById(ownerId);
+    const user = await this.userRepository.findOneOrThrowById(ownerId);
 
     // 첫 오픈 시각이 비어 있으면 이번에 채운다.
     // 단, 이미 운영 중(is_published=true)인데 비어 있는 경우(마스터 ON·과거 데이터)는 '첫 오픈'이 아니므로

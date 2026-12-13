@@ -84,7 +84,7 @@ export class OnchurchNoticeResponse {
     this.title = notice.title;
     this.content = notice.content;
     this.imageUrls = notice.imageUrls ?? [];
-    this.attachments = (notice.attachments ?? []).map((a) => new OnchurchNoticeAttachmentResponse(a));
+    this.attachments = (notice.attachments ?? []).map(a => new OnchurchNoticeAttachmentResponse(a));
     this.author = notice.author;
     this.isPinned = notice.isPinned;
     this.isActive = notice.isActive;

@@ -59,10 +59,7 @@ import { OnchurchDashboardRequest } from '@/onchurch/master/presentation/dto/req
 import { OnchurchDashboardResponse } from '@/onchurch/master/presentation/dto/response/onchurch-dashboard.response';
 import { OnchurchCreateLedgerEntryRequest } from '@/onchurch/master/presentation/dto/request/onchurch-create-ledger-entry.request';
 import { OnchurchListLedgerEntriesRequest } from '@/onchurch/master/presentation/dto/request/onchurch-list-ledger-entries.request';
-import {
-  OnchurchLedgerEntryResponse,
-  OnchurchLedgerListResponse,
-} from '@/onchurch/master/presentation/dto/response/onchurch-ledger-entry.response';
+import { OnchurchLedgerEntryResponse, OnchurchLedgerListResponse } from '@/onchurch/master/presentation/dto/response/onchurch-ledger-entry.response';
 import { OnchurchSendBulkEmailRequest } from '@/onchurch/master/presentation/dto/request/onchurch-send-bulk-email.request';
 import { OnchurchListEmailLogsRequest } from '@/onchurch/master/presentation/dto/request/onchurch-list-email-logs.request';
 import { OnchurchCreateEmailTemplateRequest } from '@/onchurch/master/presentation/dto/request/onchurch-create-email-template.request';
@@ -71,16 +68,10 @@ import { OnchurchListSmsLogsRequest } from '@/onchurch/master/presentation/dto/r
 import { OnchurchCreateSmsTemplateRequest } from '@/onchurch/master/presentation/dto/request/onchurch-create-sms-template.request';
 import { OnchurchEnqueueBulkEmailResponse } from '@/onchurch/master/presentation/dto/response/onchurch-enqueue-bulk-email.response';
 import { OnchurchEmailLogListResponse, OnchurchEmailLogResponse } from '@/onchurch/master/presentation/dto/response/onchurch-email-log.response';
-import {
-  OnchurchEmailTemplateListResponse,
-  OnchurchEmailTemplateResponse,
-} from '@/onchurch/master/presentation/dto/response/onchurch-email-template.response';
+import { OnchurchEmailTemplateListResponse, OnchurchEmailTemplateResponse } from '@/onchurch/master/presentation/dto/response/onchurch-email-template.response';
 import { OnchurchBulkSmsResultResponse } from '@/onchurch/master/presentation/dto/response/onchurch-bulk-sms-result.response';
 import { OnchurchSmsLogListResponse } from '@/onchurch/master/presentation/dto/response/onchurch-sms-log.response';
-import {
-  OnchurchSmsTemplateListResponse,
-  OnchurchSmsTemplateResponse,
-} from '@/onchurch/master/presentation/dto/response/onchurch-sms-template.response';
+import { OnchurchSmsTemplateListResponse, OnchurchSmsTemplateResponse } from '@/onchurch/master/presentation/dto/response/onchurch-sms-template.response';
 
 @RestApiController('/onchurch/master', 'Onchurch Master')
 export class OnchurchMasterController {
@@ -112,7 +103,11 @@ export class OnchurchMasterController {
     private readonly getDashboardUseCase: OnchurchGetDashboardUseCase,
   ) {}
 
-  @RestApiGet(OnchurchDashboardResponse, { path: '/dashboard', description: '마스터 대시보드 통계(월별 재무·가입 퍼널·결제 교회 유입)', auth: [USER_TYPE.CLIENT] })
+  @RestApiGet(OnchurchDashboardResponse, {
+    path: '/dashboard',
+    description: '마스터 대시보드 통계(월별 재무·가입 퍼널·결제 교회 유입)',
+    auth: [USER_TYPE.CLIENT],
+  })
   async getDashboard(@AuthSignature() signature: UserSignature, @Query() request: OnchurchDashboardRequest) {
     const result = await this.getDashboardUseCase.execute(signature.id, { month: request.month });
     return new OnchurchDashboardResponse(result);
@@ -232,7 +227,11 @@ export class OnchurchMasterController {
     return new OnchurchChurchPaidUntilResponse(result.paidUntil);
   }
 
-  @RestApiPut(OnchurchChurchNaverVerificationResponse, { path: '/churches/:id/naver-verification', description: '교회 네이버 사이트 인증 코드 변경', auth: [USER_TYPE.CLIENT] })
+  @RestApiPut(OnchurchChurchNaverVerificationResponse, {
+    path: '/churches/:id/naver-verification',
+    description: '교회 네이버 사이트 인증 코드 변경',
+    auth: [USER_TYPE.CLIENT],
+  })
   async updateChurchNaverVerification(
     @AuthSignature() signature: UserSignature,
     @Param('id', ParseIntPipe) id: number,
@@ -242,7 +241,11 @@ export class OnchurchMasterController {
     return new OnchurchChurchNaverVerificationResponse(result.naverVerification);
   }
 
-  @RestApiPut(OnchurchChurchGoogleVerificationResponse, { path: '/churches/:id/google-verification', description: '교회 구글 서치콘솔 인증 코드 변경', auth: [USER_TYPE.CLIENT] })
+  @RestApiPut(OnchurchChurchGoogleVerificationResponse, {
+    path: '/churches/:id/google-verification',
+    description: '교회 구글 서치콘솔 인증 코드 변경',
+    auth: [USER_TYPE.CLIENT],
+  })
   async updateChurchGoogleVerification(
     @AuthSignature() signature: UserSignature,
     @Param('id', ParseIntPipe) id: number,
@@ -262,7 +265,11 @@ export class OnchurchMasterController {
     return new OnchurchChurchMasterMemoResponse(result.masterMemo);
   }
 
-  @RestApiPut(OnchurchChurchSiteTemplateResponse, { path: '/churches/:id/site-template', description: '교회 공개 홈페이지 템플릿 변경', auth: [USER_TYPE.CLIENT] })
+  @RestApiPut(OnchurchChurchSiteTemplateResponse, {
+    path: '/churches/:id/site-template',
+    description: '교회 공개 홈페이지 템플릿 변경',
+    auth: [USER_TYPE.CLIENT],
+  })
   async updateChurchSiteTemplate(
     @AuthSignature() signature: UserSignature,
     @Param('id', ParseIntPipe) id: number,
@@ -298,7 +305,11 @@ export class OnchurchMasterController {
     return new OnchurchUserCandidateListResponse(users);
   }
 
-  @RestApiPut(OnchurchTransferChurchOwnerResponse, { path: '/churches/:id/owner', description: '교회 소유자 이관(기존 오너는 일반 멤버로 강등)', auth: [USER_TYPE.CLIENT] })
+  @RestApiPut(OnchurchTransferChurchOwnerResponse, {
+    path: '/churches/:id/owner',
+    description: '교회 소유자 이관(기존 오너는 일반 멤버로 강등)',
+    auth: [USER_TYPE.CLIENT],
+  })
   async transferChurchOwner(
     @AuthSignature() signature: UserSignature,
     @Param('id', ParseIntPipe) id: number,

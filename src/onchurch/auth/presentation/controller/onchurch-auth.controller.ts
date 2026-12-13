@@ -103,7 +103,10 @@ export class OnchurchAuthController {
     return new OnchurchAuthTokensResponse(auth);
   }
 
-  @RestApiPost(OnchurchAuthTokensResponse, { path: '/sign-up-with-church', description: '온처치 랜딩 위저드 통합 가입 (교회 정보 입력 후 계정 자동 생성 + 자동 공개)' })
+  @RestApiPost(OnchurchAuthTokensResponse, {
+    path: '/sign-up-with-church',
+    description: '온처치 랜딩 위저드 통합 가입 (교회 정보 입력 후 계정 자동 생성 + 자동 공개)',
+  })
   async signupWithChurch(@Body() request: OnchurchSignupWithChurchRequest) {
     const auth = await this.signupWithChurchUseCase.execute(request.toCommand());
 

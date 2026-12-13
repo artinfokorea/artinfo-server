@@ -23,6 +23,6 @@ export class OnchurchFindLoginIdsResponse {
   accounts: OnchurchFoundLoginIdItem[];
 
   constructor(items: OnchurchFoundLoginId[]) {
-    this.accounts = items.map((item) => new OnchurchFoundLoginIdItem(item));
+    this.accounts = items.map(item => new OnchurchFoundLoginIdItem(item));
   }
 }

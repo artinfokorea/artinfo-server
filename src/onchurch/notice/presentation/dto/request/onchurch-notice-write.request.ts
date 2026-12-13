@@ -76,9 +76,7 @@ export class OnchurchNoticeWriteRequest {
       title: this.title.trim(),
       content: this.content ?? null,
       imageUrls: Array.isArray(this.imageUrls) ? this.imageUrls : [],
-      attachments: Array.isArray(this.attachments)
-        ? this.attachments.map((a) => ({ url: a.url, name: a.name, size: a.size, mimeType: a.mimeType }))
-        : [],
+      attachments: Array.isArray(this.attachments) ? this.attachments.map(a => ({ url: a.url, name: a.name, size: a.size, mimeType: a.mimeType })) : [],
       author: (this.author ?? '').trim() || null,
       isPinned: !!this.isPinned,
       isActive: !!this.isActive,

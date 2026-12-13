@@ -53,7 +53,15 @@ export class OnchurchStaffWriteCommand {
   email: string | null;
   sortOrder: number;
 
-  constructor(p: { name: string; role: string | null; area: string | null; photoUrl: string | null; phone: string | null; email: string | null; sortOrder: number }) {
+  constructor(p: {
+    name: string;
+    role: string | null;
+    area: string | null;
+    photoUrl: string | null;
+    phone: string | null;
+    email: string | null;
+    sortOrder: number;
+  }) {
     this.name = p.name;
     this.role = p.role;
     this.area = p.area;

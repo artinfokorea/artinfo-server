@@ -27,11 +27,17 @@ export class OnchurchSignupRequest {
   // 유입경로는 선택값. 값이 있으면 허용된 값 중 하나여야 한다.
   @IsOptional()
   @IsIn(ONCHURCH_REFERRAL_SOURCES)
-  @ApiProperty({ type: String, required: false, enum: ONCHURCH_REFERRAL_SOURCES, description: '유입경로 (네이버/인스타그램/메일/기타) — 선택', example: 'naver' })
+  @ApiProperty({
+    type: String,
+    required: false,
+    enum: ONCHURCH_REFERRAL_SOURCES,
+    description: '유입경로 (네이버/인스타그램/메일/기타) — 선택',
+    example: 'naver',
+  })
   referralSource?: OnchurchReferralSource;
 
   // 유입경로가 기타(etc)일 때 직접 입력한 내용 — 필수.
-  @ValidateIf((o) => o.referralSource === 'etc')
+  @ValidateIf(o => o.referralSource === 'etc')
   @NotBlank()
   @MaxLength(200)
   @ApiProperty({ type: String, required: false, description: '유입경로가 기타(etc)일 때 직접 입력한 내용', nullable: true, example: '지인 추천' })

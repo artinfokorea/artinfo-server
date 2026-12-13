@@ -15,7 +15,7 @@ export class OnchurchListMySermonSeriesUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number): Promise<OnchurchSermonSeries[]> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) return [];
     // 카테고리를 처음 열 때 '전체' 보기 카테고리를 자동 생성한다(이미 삭제했다면 재생성하지 않음).
     await this.repo.ensureAllCategory(church.id);
@@ -30,7 +30,7 @@ export class OnchurchRestoreMySermonAllSeriesUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number): Promise<OnchurchSermonSeries[]> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchSermonChurchNotConfigured();
     await this.repo.restoreAllCategory(church.id);
     return this.repo.findAllByChurchId(church.id);
@@ -44,7 +44,7 @@ export class OnchurchCreateMySermonSeriesUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, command: OnchurchSermonSeriesWriteCommand): Promise<OnchurchSermonSeries> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchSermonChurchNotConfigured();
     return this.repo.create(church.id, command);
   }
@@ -57,7 +57,7 @@ export class OnchurchUpdateMySermonSeriesUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, id: number, command: OnchurchSermonSeriesWriteCommand): Promise<OnchurchSermonSeries> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchSermonChurchNotConfigured();
     const owned = await this.repo.findOwnedById(church.id, id);
     if (!owned) throw new OnchurchSermonSeriesNotFound();
@@ -72,7 +72,7 @@ export class OnchurchDeleteMySermonSeriesUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, id: number): Promise<void> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchSermonChurchNotConfigured();
     const owned = await this.repo.findOwnedById(church.id, id);
     if (!owned) throw new OnchurchSermonSeriesNotFound();

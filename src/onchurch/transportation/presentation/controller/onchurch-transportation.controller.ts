@@ -9,7 +9,10 @@ import { OnchurchCreateMyTransportationUseCase } from '@/onchurch/transportation
 import { OnchurchUpdateMyTransportationUseCase } from '@/onchurch/transportation/application/usecase/onchurch-update-my-transportation.usecase';
 import { OnchurchDeleteMyTransportationUseCase } from '@/onchurch/transportation/application/usecase/onchurch-delete-my-transportation.usecase';
 import { OnchurchTransportationWriteRequest } from '@/onchurch/transportation/presentation/dto/request/onchurch-transportation-write.request';
-import { OnchurchTransportationListResponse, OnchurchTransportationResponse } from '@/onchurch/transportation/presentation/dto/response/onchurch-transportation.response';
+import {
+  OnchurchTransportationListResponse,
+  OnchurchTransportationResponse,
+} from '@/onchurch/transportation/presentation/dto/response/onchurch-transportation.response';
 
 @RestApiController('/onchurch/transportations', 'Onchurch Transportation')
 export class OnchurchTransportationController {
@@ -33,11 +36,7 @@ export class OnchurchTransportationController {
   }
 
   @RestApiPut(OnchurchTransportationResponse, { path: '/me/:id', description: '내 교회 교통편 수정', auth: [USER_TYPE.CLIENT] })
-  async updateMine(
-    @AuthSignature() signature: UserSignature,
-    @Param('id', ParseIntPipe) id: number,
-    @Body() request: OnchurchTransportationWriteRequest,
-  ) {
+  async updateMine(@AuthSignature() signature: UserSignature, @Param('id', ParseIntPipe) id: number, @Body() request: OnchurchTransportationWriteRequest) {
     const item = await this.updateUseCase.execute(signature.id, id, request.toCommand());
     return new OnchurchTransportationResponse(item);
   }

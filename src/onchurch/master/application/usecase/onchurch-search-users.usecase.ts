@@ -1,8 +1,5 @@
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
-import {
-  IOnchurchUserRepository,
-  ONCHURCH_USER_REPOSITORY,
-} from '@/onchurch/user/domain/repository/onchurch-user.repository.interface';
+import { IOnchurchUserRepository, ONCHURCH_USER_REPOSITORY } from '@/onchurch/user/domain/repository/onchurch-user.repository.interface';
 import { ONCHURCH_USER_ROLE, OnchurchUser } from '@/onchurch/user/domain/entity/onchurch-user.entity';
 
 const SEARCH_LIMIT = 20;

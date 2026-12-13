@@ -19,6 +19,12 @@ export class OnchurchResetPasswordRequest {
 
   @IsOptional()
   @MaxLength(120)
-  @ApiProperty({ type: String, required: false, description: '교회 사이트에서 재설정하는 경우 해당 교회 slug (해당 교회 소속 계정만 허용)', nullable: true, example: 'sungdong' })
+  @ApiProperty({
+    type: String,
+    required: false,
+    description: '교회 사이트에서 재설정하는 경우 해당 교회 slug (해당 교회 소속 계정만 허용)',
+    nullable: true,
+    example: 'sungdong',
+  })
   churchSlug?: string | null;
 }

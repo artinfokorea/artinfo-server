@@ -3,10 +3,7 @@ import { RestApiController, RestApiGet, RestApiPut } from '@/common/decorator/re
 import { AuthSignature } from '@/common/decorator/AuthSignature';
 import { UserSignature } from '@/common/type/type';
 import { USER_TYPE } from '@/user/entity/user.entity';
-import {
-  OnchurchScanMyPastorUseCase,
-  OnchurchUpsertMyPastorUseCase,
-} from '@/onchurch/about/application/usecase/onchurch-pastor.usecase';
+import { OnchurchScanMyPastorUseCase, OnchurchUpsertMyPastorUseCase } from '@/onchurch/about/application/usecase/onchurch-pastor.usecase';
 import { OnchurchPastorWriteRequest } from '@/onchurch/about/presentation/dto/request/onchurch-pastor-write.request';
 import { OnchurchMyPastorResponse, OnchurchPastorResponse } from '@/onchurch/about/presentation/dto/response/onchurch-about.response';
 

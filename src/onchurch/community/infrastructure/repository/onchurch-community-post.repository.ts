@@ -56,12 +56,7 @@ export class OnchurchCommunityPostRepository implements IOnchurchCommunityPostRe
     return this.postRepository.save({ churchId, ...params, isHidden: false, reportCount: 0 });
   }
 
-  async updateOwn(
-    churchId: number,
-    id: number,
-    authorId: number,
-    params: OnchurchCommunityPostUpdateParams,
-  ): Promise<OnchurchCommunityPost> {
+  async updateOwn(churchId: number, id: number, authorId: number, params: OnchurchCommunityPostUpdateParams): Promise<OnchurchCommunityPost> {
     const post = await this.postRepository.findOneBy({ id, churchId });
     if (!post) throw new OnchurchCommunityPostNotFound();
     if (post.authorId !== authorId) throw new OnchurchCommunityForbidden();

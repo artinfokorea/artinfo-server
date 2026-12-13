@@ -3,10 +3,7 @@ import {
   ONCHURCH_SAINT_RELATION_REPOSITORY,
   IOnchurchSaintRelationRepository,
 } from '@/onchurch/saint/domain/repository/onchurch-saint-relation.repository.interface';
-import {
-  ONCHURCH_SAINT_REPOSITORY,
-  IOnchurchSaintRepository,
-} from '@/onchurch/saint/domain/repository/onchurch-saint.repository.interface';
+import { ONCHURCH_SAINT_REPOSITORY, IOnchurchSaintRepository } from '@/onchurch/saint/domain/repository/onchurch-saint.repository.interface';
 import { OnchurchChurchManagerResolver } from '@/onchurch/church/application/service/onchurch-church-manager.resolver';
 import { OnchurchSaintRelationCreateCommand } from '@/onchurch/saint/application/command/onchurch-saint-write.command';
 import {
@@ -48,7 +45,7 @@ export class OnchurchListMySaintRelationsUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, saintId: number): Promise<OnchurchSaintRelationView[]> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'saints');
     if (!church) return [];
     const owned = await this.saintRepo.findOwnedById(church.id, saintId);
     if (!owned) throw new OnchurchSaintNotFound();
@@ -58,13 +55,13 @@ export class OnchurchListMySaintRelationsUseCase {
 
     const relatedSaints = await this.saintRepo.findByIds(
       church.id,
-      relations.map((r) => r.relatedSaintId),
+      relations.map(r => r.relatedSaintId),
     );
-    const byId = new Map(relatedSaints.map((s) => [s.id, s]));
+    const byId = new Map(relatedSaints.map(s => [s.id, s]));
 
     return relations
-      .filter((r) => byId.has(r.relatedSaintId))
-      .map((r) => {
+      .filter(r => byId.has(r.relatedSaintId))
+      .map(r => {
         const s = byId.get(r.relatedSaintId)!;
         return {
           id: r.id,
@@ -85,7 +82,7 @@ export class OnchurchCreateMySaintRelationUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, saintId: number, command: OnchurchSaintRelationCreateCommand): Promise<void> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'saints');
     if (!church) throw new OnchurchSaintChurchNotConfigured();
     if (saintId === command.relatedSaintId) throw new OnchurchSaintRelationInvalid();
 
@@ -125,7 +122,7 @@ export class OnchurchDeleteMySaintRelationUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, relationId: number): Promise<void> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'saints');
     if (!church) throw new OnchurchSaintChurchNotConfigured();
     const owned = await this.relationRepo.findOwnedById(church.id, relationId);
     if (!owned) throw new OnchurchSaintRelationNotFound();

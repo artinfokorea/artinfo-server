@@ -42,7 +42,7 @@ export class OnchurchGetMyReferralUseCase {
   // 내 교회의 추천 코드 + 추천 현황. 코드가 없으면 이 시점에 발급·저장한다
   // (가입 시점에 만들지 않는 이유: 이미 가입한 교회도 화면을 열면 코드를 갖게 하려고).
   async execute(userId: number): Promise<OnchurchMyReferral> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'master');
     if (!church) throw new OnchurchChurchNotFound();
 
     const code = church.referralCode?.trim() || (await this.issueCode(church.id));
@@ -92,7 +92,7 @@ export class OnchurchApplyReferralCodeUseCase {
   // 다른 교회의 추천 코드를 입력한다. 1회만 가능하며 첫 결제가 확인된 뒤에는 막는다.
   // 보상(기간 연장)은 마스터가 교회 목록의 '추천' 열을 보고 수동으로 처리한다.
   async execute(userId: number, rawCode: string): Promise<OnchurchChurch> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'master');
     if (!church) throw new OnchurchChurchNotFound();
     if (church.referredByChurchId) throw new OnchurchReferralAlreadyApplied();
 

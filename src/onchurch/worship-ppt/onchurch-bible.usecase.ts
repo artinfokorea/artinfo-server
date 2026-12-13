@@ -25,7 +25,7 @@ export class OnchurchBibleUseCase {
   ) {}
 
   async findVerses(userId: number, ranges: BibleRange[]): Promise<{ version: string | null; results: BibleRangeResult[] }> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'ppt');
     if (!church) throw new ForbiddenException('교회 관리자만 사용할 수 있습니다.');
     const owner = await this.userRepository.findOneOrThrowById(church.ownerId);
     if (!owner.isTest) throw new ForbiddenException('아직 준비 중인 기능입니다.');

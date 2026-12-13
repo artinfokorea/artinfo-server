@@ -30,7 +30,7 @@ export class OnchurchLedgerListResponse {
   @ApiProperty({ type: Number, description: '잔액 (수입 - 지출)' }) balance: number;
 
   constructor(params: { items: OnchurchLedgerEntry[]; totalCount: number; summary: OnchurchLedgerSummary }) {
-    this.items = params.items.map((e) => new OnchurchLedgerEntryResponse(e));
+    this.items = params.items.map(e => new OnchurchLedgerEntryResponse(e));
     this.totalCount = params.totalCount;
     this.totalIncome = params.summary.totalIncome;
     this.totalExpense = params.summary.totalExpense;

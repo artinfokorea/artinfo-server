@@ -28,7 +28,7 @@ export class OnchurchAttendanceSessionListResponse {
   sessions: OnchurchAttendanceSessionCountResponse[];
 
   constructor(items: OnchurchAttendanceSessionCount[]) {
-    this.sessions = items.map((s) => new OnchurchAttendanceSessionCountResponse(s));
+    this.sessions = items.map(s => new OnchurchAttendanceSessionCountResponse(s));
   }
 }
 
@@ -58,8 +58,8 @@ export class OnchurchAttendanceStatsResponse {
   constructor(v: OnchurchAttendanceStatsView) {
     this.weeks = v.weeks;
     this.windowDates = v.windowDates;
-    this.trend = v.trend.map((t) => ({ date: t.date, count: t.count }));
-    this.byService = v.byService.map((s) => ({ serviceType: s.serviceType, occurrences: s.occurrences, total: s.total }));
-    this.perSaint = v.perSaint.map((p) => ({ saintId: p.saintId, count: p.count }));
+    this.trend = v.trend.map(t => ({ date: t.date, count: t.count }));
+    this.byService = v.byService.map(s => ({ serviceType: s.serviceType, occurrences: s.occurrences, total: s.total }));
+    this.perSaint = v.perSaint.map(p => ({ saintId: p.saintId, count: p.count }));
   }
 }

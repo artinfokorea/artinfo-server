@@ -58,7 +58,7 @@ export class OnchurchDashboardRepository implements IOnchurchDashboardRepository
       .orderBy('date', 'ASC')
       .getRawMany<{ date: string; count: string }>();
 
-    return rows.map((r) => ({ date: r.date, count: Number(r.count) || 0 }));
+    return rows.map(r => ({ date: r.date, count: Number(r.count) || 0 }));
   }
 
   async paidChurchCountByMonth(): Promise<OnchurchPaidChurchMonth[]> {
@@ -75,7 +75,7 @@ export class OnchurchDashboardRepository implements IOnchurchDashboardRepository
       .orderBy('month', 'ASC')
       .getRawMany<{ month: string; count: string }>();
 
-    return rows.map((r) => ({ month: r.month, count: Number(r.count) || 0 }));
+    return rows.map(r => ({ month: r.month, count: Number(r.count) || 0 }));
   }
 
   async paidChurchTotal(): Promise<number> {

@@ -9,14 +9,7 @@ export type OnchurchLedgerSummary = {
 };
 
 export interface IOnchurchLedgerRepository {
-  create(params: {
-    entryDate: string;
-    type: OnchurchLedgerType;
-    amount: number;
-    category: string;
-    memo: string | null;
-    createdBy: number;
-  }): Promise<number>;
+  create(params: { entryDate: string; type: OnchurchLedgerType; amount: number; category: string; memo: string | null; createdBy: number }): Promise<number>;
   findById(id: number): Promise<OnchurchLedgerEntry | null>;
   findPage(params: { month: string | null; page: number; size: number }): Promise<PagingItems<OnchurchLedgerEntry>>;
   summary(params: { month: string | null }): Promise<OnchurchLedgerSummary>;

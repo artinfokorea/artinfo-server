@@ -19,13 +19,7 @@ export class OnchurchEmailLogRepository implements IOnchurchEmailLogRepository {
     private readonly emailLogRepository: Repository<OnchurchEmailLog>,
   ) {}
 
-  async createPending(params: {
-    senderId: number;
-    senderName: string;
-    subject: string;
-    content: string;
-    total: number;
-  }): Promise<number> {
+  async createPending(params: { senderId: number; senderName: string; subject: string; content: string; total: number }): Promise<number> {
     const log = await this.emailLogRepository.save({
       ...params,
       results: [],

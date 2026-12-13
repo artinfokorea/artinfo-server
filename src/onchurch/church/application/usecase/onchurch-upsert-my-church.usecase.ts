@@ -25,7 +25,7 @@ export class OnchurchUpsertMyChurchUseCase {
   async execute(userId: number, command: OnchurchUpsertMyChurchCommand): Promise<OnchurchChurch> {
     // 관리자는 소유자(오너)의 교회를 수정한다. 관리 중인 교회가 없으면(=신규 사용자)
     // 본인을 오너로 하여 교회를 생성한다(기존 동작 유지).
-    const managed = await this.managerResolver.resolveManagedChurch(userId);
+    const managed = await this.managerResolver.resolveManagedChurch(userId, 'site');
     const ownerId = managed ? managed.ownerId : userId;
 
     // 서브도메인(slug)은 최초 1회만 발급되며 이후 변경 불가.
@@ -72,6 +72,6 @@ export class OnchurchUpsertMyChurchUseCase {
     }
 
     await this.requiredService.autoUnpublishIfMissing(saved);
-    return await this.churchRepository.findByOwnerId(ownerId) ?? saved;
+    return (await this.churchRepository.findByOwnerId(ownerId)) ?? saved;
   }
 }

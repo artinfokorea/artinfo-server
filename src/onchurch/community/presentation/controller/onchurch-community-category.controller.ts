@@ -11,7 +11,10 @@ import {
   OnchurchDeleteMyCommunityCategoryUseCase,
 } from '@/onchurch/community/application/usecase/onchurch-community-category.usecase';
 import { OnchurchCommunityCategoryWriteRequest } from '@/onchurch/community/presentation/dto/request/onchurch-community-category-write.request';
-import { OnchurchCommunityCategoryListResponse, OnchurchCommunityCategoryResponse } from '@/onchurch/community/presentation/dto/response/onchurch-community.response';
+import {
+  OnchurchCommunityCategoryListResponse,
+  OnchurchCommunityCategoryResponse,
+} from '@/onchurch/community/presentation/dto/response/onchurch-community.response';
 
 @RestApiController('/onchurch/community-categories', 'Onchurch Community Categories')
 export class OnchurchCommunityCategoryController {

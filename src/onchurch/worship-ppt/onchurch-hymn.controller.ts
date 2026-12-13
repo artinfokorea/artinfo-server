@@ -108,7 +108,7 @@ export class OnchurchHymnController {
   }
 
   private async requireChurchAdmin(userId: number): Promise<void> {
-    const church = await this.managers.resolveManagedChurch(userId);
+    const church = await this.managers.resolveManagedChurch(userId, 'ppt');
     if (!church) throw new ForbiddenException('교회 관리자만 사용할 수 있습니다.');
   }
 }

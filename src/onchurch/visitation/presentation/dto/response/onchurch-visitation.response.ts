@@ -28,7 +28,7 @@ export class OnchurchVisitationListResponse {
   @ApiProperty({ type: [OnchurchVisitationResponse] })
   visitations: OnchurchVisitationResponse[];
   constructor(items: OnchurchVisitation[]) {
-    this.visitations = items.map((v) => new OnchurchVisitationResponse(v));
+    this.visitations = items.map(v => new OnchurchVisitationResponse(v));
   }
 }
 
@@ -46,6 +46,6 @@ export class OnchurchVisitationTypeListResponse {
   @ApiProperty({ type: [OnchurchVisitationTypeResponse] })
   types: OnchurchVisitationTypeResponse[];
   constructor(items: OnchurchVisitationType[]) {
-    this.types = items.map((t) => new OnchurchVisitationTypeResponse(t));
+    this.types = items.map(t => new OnchurchVisitationTypeResponse(t));
   }
 }

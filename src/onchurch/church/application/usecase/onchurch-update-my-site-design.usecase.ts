@@ -17,7 +17,7 @@ export class OnchurchUpdateMySiteDesignUseCase {
   // upsert 와 경로를 나눈 이유는 site-template 과 같다 — 디자인만 바꾸는 요청이 다른 항목을 덮어쓰지 않게.
   async execute(userId: number, input: unknown): Promise<OnchurchChurch> {
     // 관리자(부관리자)도 바꿀 수 있도록 실제 교회 소유자(owner_id) 기준으로 동작한다.
-    const ownerId = await this.managerResolver.resolveOwnerId(userId);
+    const ownerId = await this.managerResolver.resolveOwnerId(userId, 'site');
     let design;
     try {
       design = normalizeSiteDesign(input);

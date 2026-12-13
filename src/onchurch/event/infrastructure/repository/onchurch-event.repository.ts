@@ -20,10 +20,7 @@ export class OnchurchEventRepository implements IOnchurchEventRepository {
   }
 
   async findByChurchIdInRange(churchId: number, from: Date | null, to: Date | null): Promise<OnchurchEvent[]> {
-    const qb = this.eventRepository
-      .createQueryBuilder('e')
-      .where('e.churchId = :churchId', { churchId })
-      .orderBy('e.startAt', 'ASC');
+    const qb = this.eventRepository.createQueryBuilder('e').where('e.churchId = :churchId', { churchId }).orderBy('e.startAt', 'ASC');
 
     if (from) qb.andWhere('e.startAt >= :from', { from });
     if (to) qb.andWhere('e.startAt < :to', { to });

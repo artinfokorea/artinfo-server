@@ -14,7 +14,7 @@ export class OnchurchListManageCommunityPostsUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number): Promise<OnchurchCommunityPost[]> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) return [];
     return this.postRepository.findAllByChurchId(church.id);
   }
@@ -27,7 +27,7 @@ export class OnchurchSetHiddenCommunityPostUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, id: number, isHidden: boolean): Promise<OnchurchCommunityPost> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchCommunityChurchNotConfigured();
     return this.postRepository.setHidden(church.id, id, isHidden);
   }
@@ -40,7 +40,7 @@ export class OnchurchDeleteManageCommunityPostUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, id: number): Promise<void> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchCommunityChurchNotConfigured();
     await this.postRepository.removeByChurch(church.id, id);
   }

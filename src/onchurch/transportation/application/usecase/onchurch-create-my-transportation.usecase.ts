@@ -18,7 +18,7 @@ export class OnchurchCreateMyTransportationUseCase {
   ) {}
 
   async execute(userId: number, command: OnchurchTransportationWriteCommand): Promise<OnchurchTransportation> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchTransportationChurchNotConfigured();
     return this.repo.create(church.id, command);
   }

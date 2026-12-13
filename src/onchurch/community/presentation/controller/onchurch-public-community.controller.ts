@@ -24,12 +24,7 @@ export class OnchurchPublicCommunityController {
   ) {}
 
   @RestApiGet(OnchurchPublicCommunityPostListResponse, { path: '/:slug/community-posts', description: '공개 - 교제 게시글 목록 (페이징)' })
-  async listPublic(
-    @Param('slug') slug: string,
-    @Query('category') category?: string,
-    @Query('page') pageRaw?: string,
-    @Query('size') sizeRaw?: string,
-  ) {
+  async listPublic(@Param('slug') slug: string, @Query('category') category?: string, @Query('page') pageRaw?: string, @Query('size') sizeRaw?: string) {
     const page = Math.max(1, parseInt(pageRaw ?? '1', 10) || 1);
     const size = Math.max(1, Math.min(100, parseInt(sizeRaw ?? '20', 10) || 20));
     const { items, totalCount, commentCounts } = await this.listPublicUseCase.execute(slug, { category, page, size });

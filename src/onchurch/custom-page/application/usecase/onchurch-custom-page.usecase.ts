@@ -26,7 +26,7 @@ export class OnchurchListMyCustomPagesUseCase {
   ) {}
 
   async execute(userId: number): Promise<OnchurchCustomPage[]> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) return [];
     return this.pageRepository.findAllByChurchId(church.id);
   }
@@ -41,7 +41,7 @@ export class OnchurchCreateMyCustomPageUseCase {
   ) {}
 
   async execute(userId: number, command: OnchurchCustomPageWriteCommand): Promise<OnchurchCustomPage> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchCustomPageChurchNotConfigured();
     const slug = normalizeCustomPageSlug(command.slug);
     if (await this.pageRepository.existsBySlug(church.id, slug)) throw new OnchurchCustomPageSlugDuplicated();
@@ -58,7 +58,7 @@ export class OnchurchUpdateMyCustomPageUseCase {
   ) {}
 
   async execute(userId: number, id: number, command: OnchurchCustomPageWriteCommand): Promise<OnchurchCustomPage> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchCustomPageChurchNotConfigured();
     const slug = normalizeCustomPageSlug(command.slug);
     if (await this.pageRepository.existsBySlug(church.id, slug, id)) throw new OnchurchCustomPageSlugDuplicated();
@@ -76,7 +76,7 @@ export class OnchurchToggleMyCustomPageUseCase {
   ) {}
 
   async execute(userId: number, id: number, isActive: boolean): Promise<OnchurchCustomPage> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchCustomPageChurchNotConfigured();
     return this.pageRepository.updateActive(church.id, id, isActive);
   }
@@ -91,7 +91,7 @@ export class OnchurchReorderMyCustomPagesUseCase {
   ) {}
 
   async execute(userId: number, orderedIds: number[]): Promise<OnchurchCustomPage[]> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchCustomPageChurchNotConfigured();
     await this.pageRepository.reorder(church.id, orderedIds);
     return this.pageRepository.findAllByChurchId(church.id);
@@ -107,7 +107,7 @@ export class OnchurchDeleteMyCustomPageUseCase {
   ) {}
 
   async execute(userId: number, id: number): Promise<void> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchCustomPageChurchNotConfigured();
     await this.pageRepository.remove(church.id, id);
   }

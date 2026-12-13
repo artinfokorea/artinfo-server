@@ -6,10 +6,7 @@ import {
 import { OnchurchChurchManagerResolver } from '@/onchurch/church/application/service/onchurch-church-manager.resolver';
 import { OnchurchVisitation } from '@/onchurch/visitation/domain/entity/onchurch-visitation.entity';
 import { OnchurchVisitationWriteCommand } from '@/onchurch/visitation/application/command/onchurch-visitation-write.command';
-import {
-  OnchurchVisitationChurchNotConfigured,
-  OnchurchVisitationNotFound,
-} from '@/onchurch/visitation/domain/exception/onchurch-visitation.exception';
+import { OnchurchVisitationChurchNotConfigured, OnchurchVisitationNotFound } from '@/onchurch/visitation/domain/exception/onchurch-visitation.exception';
 
 @Injectable()
 export class OnchurchListMyVisitationsUseCase {
@@ -18,7 +15,7 @@ export class OnchurchListMyVisitationsUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number): Promise<OnchurchVisitation[]> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'saints');
     if (!church) return [];
     return this.repo.findAllByChurchId(church.id);
   }
@@ -31,7 +28,7 @@ export class OnchurchListMyVisitationsBySaintUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, saintId: number): Promise<OnchurchVisitation[]> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'saints');
     if (!church) return [];
     return this.repo.findAllBySaintId(church.id, saintId);
   }
@@ -44,7 +41,7 @@ export class OnchurchCreateMyVisitationUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, command: OnchurchVisitationWriteCommand): Promise<OnchurchVisitation> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'saints');
     if (!church) throw new OnchurchVisitationChurchNotConfigured();
     return this.repo.create(church.id, command);
   }
@@ -57,7 +54,7 @@ export class OnchurchUpdateMyVisitationUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, id: number, command: OnchurchVisitationWriteCommand): Promise<OnchurchVisitation> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'saints');
     if (!church) throw new OnchurchVisitationChurchNotConfigured();
     const owned = await this.repo.findOwnedById(church.id, id);
     if (!owned) throw new OnchurchVisitationNotFound();
@@ -72,7 +69,7 @@ export class OnchurchDeleteMyVisitationUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, id: number): Promise<void> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'saints');
     if (!church) throw new OnchurchVisitationChurchNotConfigured();
     const owned = await this.repo.findOwnedById(church.id, id);
     if (!owned) throw new OnchurchVisitationNotFound();

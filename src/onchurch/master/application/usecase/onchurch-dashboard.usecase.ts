@@ -1,8 +1,5 @@
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
-import {
-  IOnchurchUserRepository,
-  ONCHURCH_USER_REPOSITORY,
-} from '@/onchurch/user/domain/repository/onchurch-user.repository.interface';
+import { IOnchurchUserRepository, ONCHURCH_USER_REPOSITORY } from '@/onchurch/user/domain/repository/onchurch-user.repository.interface';
 import { ONCHURCH_USER_ROLE } from '@/onchurch/user/domain/entity/onchurch-user.entity';
 import {
   IOnchurchLedgerRepository,
@@ -32,11 +29,9 @@ export type OnchurchDashboardResult = {
 
 // 현재 KST 기준 최근 12개월 라벨(YYYY-MM)을 오래된 순으로 반환.
 function lastTwelveKstMonths(): string[] {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit' }).formatToParts(
-    new Date(),
-  );
-  const year = Number(parts.find((p) => p.type === 'year')?.value);
-  const month = Number(parts.find((p) => p.type === 'month')?.value); // 1-12
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit' }).formatToParts(new Date());
+  const year = Number(parts.find(p => p.type === 'year')?.value);
+  const month = Number(parts.find(p => p.type === 'month')?.value); // 1-12
 
   const labels: string[] = [];
   for (let i = 11; i >= 0; i--) {
@@ -81,8 +76,8 @@ export class OnchurchGetDashboardUseCase {
     };
 
     // 최근 12개월 라벨에 맞춰 0으로 채운다.
-    const countByMonth = new Map(paidChurchByMonth.map((r) => [r.month, r.count]));
-    const monthlyPaidChurches = lastTwelveKstMonths().map((month) => ({ month, count: countByMonth.get(month) ?? 0 }));
+    const countByMonth = new Map(paidChurchByMonth.map(r => [r.month, r.count]));
+    const monthlyPaidChurches = lastTwelveKstMonths().map(month => ({ month, count: countByMonth.get(month) ?? 0 }));
 
     return { month: params.month, overall, ledger, funnel, paidChurchInflow, monthlyPaidChurches };
   }

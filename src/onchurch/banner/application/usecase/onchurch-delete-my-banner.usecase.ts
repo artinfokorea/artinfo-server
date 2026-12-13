@@ -13,7 +13,7 @@ export class OnchurchDeleteMyBannerUseCase {
   ) {}
 
   async execute(userId: number, bannerId: number): Promise<void> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchChurchNotConfigured();
     const owned = await this.bannerRepository.findOwnedById(church.id, bannerId);
     if (!owned) throw new OnchurchBannerNotFound();

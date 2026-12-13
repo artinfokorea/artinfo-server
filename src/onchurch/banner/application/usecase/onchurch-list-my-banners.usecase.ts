@@ -13,7 +13,7 @@ export class OnchurchListMyBannersUseCase {
   ) {}
 
   async execute(userId: number): Promise<{ bannerType: string; banners: OnchurchBanner[] }> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) return { bannerType: 'image', banners: [] };
     const banners = await this.bannerRepository.findAllByChurchId(church.id);
     return { bannerType: church.bannerType, banners };

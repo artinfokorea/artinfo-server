@@ -15,7 +15,7 @@ export class OnchurchCreateMyEventUseCase {
   ) {}
 
   async execute(userId: number, command: OnchurchEventWriteCommand): Promise<OnchurchEvent> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchEventChurchNotConfigured();
     return this.eventRepository.create(church.id, command);
   }

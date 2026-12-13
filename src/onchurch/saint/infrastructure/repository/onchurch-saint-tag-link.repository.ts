@@ -21,15 +21,15 @@ export class OnchurchSaintTagLinkRepository implements IOnchurchSaintTagLinkRepo
 
   async replaceForSaint(churchId: number, saintId: number, tagIds: number[]): Promise<void> {
     const existing = await this.repo.find({ where: { churchId, saintId } });
-    const existingTagIds = new Set(existing.map((l) => l.tagId));
+    const existingTagIds = new Set(existing.map(l => l.tagId));
     const nextTagIds = new Set(tagIds);
 
-    const toRemove = existing.filter((l) => !nextTagIds.has(l.tagId));
+    const toRemove = existing.filter(l => !nextTagIds.has(l.tagId));
     if (toRemove.length) await this.repo.softRemove(toRemove);
 
-    const toAdd = tagIds.filter((id) => !existingTagIds.has(id));
+    const toAdd = tagIds.filter(id => !existingTagIds.has(id));
     if (toAdd.length) {
-      await this.repo.save(toAdd.map((tagId) => this.repo.create({ churchId, saintId, tagId })));
+      await this.repo.save(toAdd.map(tagId => this.repo.create({ churchId, saintId, tagId })));
     }
   }
 

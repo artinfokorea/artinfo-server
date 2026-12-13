@@ -47,11 +47,7 @@ export class OnchurchCommunityController {
   }
 
   @RestApiPut(OnchurchCommunityPostResponse, { path: '/me/:id', description: '성도 - 본인 게시글 수정', auth: [USER_TYPE.CLIENT] })
-  async updateMine(
-    @AuthSignature() signature: UserSignature,
-    @Param('id', ParseIntPipe) id: number,
-    @Body() request: OnchurchCommunityPostWriteRequest,
-  ) {
+  async updateMine(@AuthSignature() signature: UserSignature, @Param('id', ParseIntPipe) id: number, @Body() request: OnchurchCommunityPostWriteRequest) {
     const post = await this.updateUseCase.execute(signature.id, id, request.toCommand());
     return new OnchurchCommunityPostResponse(post);
   }
@@ -87,11 +83,7 @@ export class OnchurchCommunityController {
   }
 
   @RestApiPut(OnchurchCommunityPostManageResponse, { path: '/manage/:id/hide', description: '관리자 - 게시글 숨김/노출 전환', auth: [USER_TYPE.CLIENT] })
-  async setHidden(
-    @AuthSignature() signature: UserSignature,
-    @Param('id', ParseIntPipe) id: number,
-    @Body() request: OnchurchCommunityPostHideRequest,
-  ) {
+  async setHidden(@AuthSignature() signature: UserSignature, @Param('id', ParseIntPipe) id: number, @Body() request: OnchurchCommunityPostHideRequest) {
     const post = await this.setHiddenUseCase.execute(signature.id, id, !!request.isHidden);
     return new OnchurchCommunityPostManageResponse(post);
   }

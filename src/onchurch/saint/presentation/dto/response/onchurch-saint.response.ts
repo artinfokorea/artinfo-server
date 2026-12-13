@@ -19,7 +19,7 @@ export class OnchurchSaintTagListResponse {
   @ApiProperty({ type: [OnchurchSaintTagResponse] })
   tags: OnchurchSaintTagResponse[];
   constructor(items: OnchurchSaintTag[]) {
-    this.tags = items.map((t) => new OnchurchSaintTagResponse(t));
+    this.tags = items.map(t => new OnchurchSaintTagResponse(t));
   }
 }
 
@@ -53,7 +53,7 @@ export class OnchurchSaintResponse {
     this.faithLevel = s.faithLevel;
     this.memo = s.memo;
     this.isFavorite = s.isFavorite ?? false;
-    this.tags = tags.map((t) => new OnchurchSaintTagResponse(t));
+    this.tags = tags.map(t => new OnchurchSaintTagResponse(t));
   }
 }
 
@@ -61,7 +61,7 @@ export class OnchurchSaintListResponse {
   @ApiProperty({ type: [OnchurchSaintResponse] })
   saints: OnchurchSaintResponse[];
   constructor(items: OnchurchSaintWithTags[]) {
-    this.saints = items.map((v) => new OnchurchSaintResponse(v.saint, v.tags));
+    this.saints = items.map(v => new OnchurchSaintResponse(v.saint, v.tags));
   }
 }
 
@@ -85,7 +85,7 @@ export class OnchurchSaintRelationListResponse {
   @ApiProperty({ type: [OnchurchSaintRelationResponse] })
   relations: OnchurchSaintRelationResponse[];
   constructor(items: OnchurchSaintRelationView[]) {
-    this.relations = items.map((v) => new OnchurchSaintRelationResponse(v));
+    this.relations = items.map(v => new OnchurchSaintRelationResponse(v));
   }
 }
 
@@ -105,6 +105,6 @@ export class OnchurchSaintPrayerListResponse {
   @ApiProperty({ type: [OnchurchSaintPrayerResponse] })
   prayers: OnchurchSaintPrayerResponse[];
   constructor(items: OnchurchSaintPrayer[]) {
-    this.prayers = items.map((p) => new OnchurchSaintPrayerResponse(p));
+    this.prayers = items.map(p => new OnchurchSaintPrayerResponse(p));
   }
 }

@@ -16,7 +16,7 @@ export class OnchurchListMyTransportationsUseCase {
   ) {}
 
   async execute(userId: number): Promise<OnchurchTransportation[]> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) return [];
     return this.repo.findAllByChurchId(church.id);
   }

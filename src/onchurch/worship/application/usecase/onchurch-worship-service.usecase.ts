@@ -6,10 +6,7 @@ import {
 import { OnchurchChurchManagerResolver } from '@/onchurch/church/application/service/onchurch-church-manager.resolver';
 import { OnchurchWorshipService } from '@/onchurch/worship/domain/entity/onchurch-worship-service.entity';
 import { OnchurchWorshipServiceWriteCommand } from '@/onchurch/worship/application/command/onchurch-worship-write.command';
-import {
-  OnchurchWorshipChurchNotConfigured,
-  OnchurchWorshipServiceNotFound,
-} from '@/onchurch/worship/domain/exception/onchurch-worship.exception';
+import { OnchurchWorshipChurchNotConfigured, OnchurchWorshipServiceNotFound } from '@/onchurch/worship/domain/exception/onchurch-worship.exception';
 import { OnchurchChurchRequiredService } from '@/onchurch/church/application/service/onchurch-church-required.service';
 import {
   ONCHURCH_ATTENDANCE_REPOSITORY,
@@ -23,7 +20,7 @@ export class OnchurchListMyWorshipServicesUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number): Promise<OnchurchWorshipService[]> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) return [];
     return this.repo.findAllByChurchId(church.id);
   }
@@ -36,7 +33,7 @@ export class OnchurchCreateMyWorshipServiceUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, command: OnchurchWorshipServiceWriteCommand): Promise<OnchurchWorshipService> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchWorshipChurchNotConfigured();
     return this.repo.create(church.id, command);
   }
@@ -50,7 +47,7 @@ export class OnchurchUpdateMyWorshipServiceUseCase {
     private readonly requiredService: OnchurchChurchRequiredService,
   ) {}
   async execute(userId: number, id: number, command: OnchurchWorshipServiceWriteCommand): Promise<OnchurchWorshipService> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchWorshipChurchNotConfigured();
     const owned = await this.repo.findOwnedById(church.id, id);
     if (!owned) throw new OnchurchWorshipServiceNotFound();
@@ -69,7 +66,7 @@ export class OnchurchDeleteMyWorshipServiceUseCase {
     private readonly requiredService: OnchurchChurchRequiredService,
   ) {}
   async execute(userId: number, id: number): Promise<void> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchWorshipChurchNotConfigured();
     const owned = await this.repo.findOwnedById(church.id, id);
     if (!owned) throw new OnchurchWorshipServiceNotFound();

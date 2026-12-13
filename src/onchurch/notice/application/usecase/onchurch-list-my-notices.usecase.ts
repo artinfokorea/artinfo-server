@@ -13,7 +13,7 @@ export class OnchurchListMyNoticesUseCase {
   ) {}
 
   async execute(userId: number): Promise<OnchurchNotice[]> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) return [];
     return this.noticeRepository.findAllByChurchId(church.id);
   }

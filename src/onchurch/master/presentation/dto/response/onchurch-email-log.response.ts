@@ -42,7 +42,7 @@ export class OnchurchEmailLogListResponse {
   @ApiProperty({ type: Number, description: '검색 조건에 해당하는 전체 건수' }) totalCount: number;
 
   constructor(params: { items: OnchurchEmailLog[]; totalCount: number }) {
-    this.items = params.items.map((log) => new OnchurchEmailLogResponse(log));
+    this.items = params.items.map(log => new OnchurchEmailLogResponse(log));
     this.totalCount = params.totalCount;
   }
 }

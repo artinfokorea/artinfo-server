@@ -22,8 +22,8 @@ export class OnchurchAutoUnpublishExpiredUseCase {
       return { expiredCount: 0, unpublishedCount: 0, slugs: [] };
     }
 
-    const ownerIds = expired.map((c) => c.ownerId);
-    const slugs = expired.map((c) => c.slug);
+    const ownerIds = expired.map(c => c.ownerId);
+    const slugs = expired.map(c => c.slug);
     const affected = await this.churchRepository.bulkUnpublishByOwnerIds(ownerIds);
 
     this.logger.log(`사이트 운영 자동 OFF: ${affected}개 (slugs=${slugs.join(',')})`);

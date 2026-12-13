@@ -13,7 +13,7 @@ export class OnchurchUpdateMyBannerTypeUseCase {
   ) {}
 
   async execute(userId: number, bannerType: 'image' | 'video'): Promise<void> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchChurchNotConfigured();
     await this.churchRepository.updateBannerType(church.id, bannerType);
   }

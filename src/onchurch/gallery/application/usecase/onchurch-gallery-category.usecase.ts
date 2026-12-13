@@ -6,10 +6,7 @@ import {
 import { OnchurchChurchManagerResolver } from '@/onchurch/church/application/service/onchurch-church-manager.resolver';
 import { OnchurchGalleryCategory } from '@/onchurch/gallery/domain/entity/onchurch-gallery-category.entity';
 import { OnchurchGalleryCategoryWriteCommand } from '@/onchurch/gallery/application/command/onchurch-gallery-write.command';
-import {
-  OnchurchGalleryChurchNotConfigured,
-  OnchurchGalleryCategoryNotFound,
-} from '@/onchurch/gallery/domain/exception/onchurch-gallery.exception';
+import { OnchurchGalleryChurchNotConfigured, OnchurchGalleryCategoryNotFound } from '@/onchurch/gallery/domain/exception/onchurch-gallery.exception';
 
 @Injectable()
 export class OnchurchListMyGalleryCategoriesUseCase {
@@ -18,7 +15,7 @@ export class OnchurchListMyGalleryCategoriesUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number): Promise<OnchurchGalleryCategory[]> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) return [];
     // 갤러리를 처음 열 때 '전체' 보기 카테고리를 자동 생성한다(이미 삭제했다면 재생성하지 않음).
     await this.repo.ensureAllCategory(church.id);
@@ -33,7 +30,7 @@ export class OnchurchCreateMyGalleryCategoryUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, command: OnchurchGalleryCategoryWriteCommand): Promise<OnchurchGalleryCategory> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchGalleryChurchNotConfigured();
     return this.repo.create(church.id, command);
   }
@@ -46,7 +43,7 @@ export class OnchurchUpdateMyGalleryCategoryUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, id: number, command: OnchurchGalleryCategoryWriteCommand): Promise<OnchurchGalleryCategory> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchGalleryChurchNotConfigured();
     const owned = await this.repo.findOwnedById(church.id, id);
     if (!owned) throw new OnchurchGalleryCategoryNotFound();
@@ -61,7 +58,7 @@ export class OnchurchRestoreMyGalleryAllCategoryUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number): Promise<OnchurchGalleryCategory[]> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchGalleryChurchNotConfigured();
     await this.repo.restoreAllCategory(church.id);
     return this.repo.findAllByChurchId(church.id);
@@ -75,7 +72,7 @@ export class OnchurchDeleteMyGalleryCategoryUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, id: number): Promise<void> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchGalleryChurchNotConfigured();
     const owned = await this.repo.findOwnedById(church.id, id);
     if (!owned) throw new OnchurchGalleryCategoryNotFound();

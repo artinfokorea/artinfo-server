@@ -3,15 +3,9 @@ import { RestApiController, RestApiGet, RestApiPut } from '@/common/decorator/re
 import { AuthSignature } from '@/common/decorator/AuthSignature';
 import { UserSignature } from '@/common/type/type';
 import { USER_TYPE } from '@/user/entity/user.entity';
-import {
-  OnchurchScanMyBulletinUseCase,
-  OnchurchUpsertMyBulletinUseCase,
-} from '@/onchurch/bulletin/application/usecase/onchurch-bulletin.usecase';
+import { OnchurchScanMyBulletinUseCase, OnchurchUpsertMyBulletinUseCase } from '@/onchurch/bulletin/application/usecase/onchurch-bulletin.usecase';
 import { OnchurchBulletinWriteRequest } from '@/onchurch/bulletin/presentation/dto/request/onchurch-bulletin-write.request';
-import {
-  OnchurchBulletinResponse,
-  OnchurchMyBulletinResponse,
-} from '@/onchurch/bulletin/presentation/dto/response/onchurch-bulletin.response';
+import { OnchurchBulletinResponse, OnchurchMyBulletinResponse } from '@/onchurch/bulletin/presentation/dto/response/onchurch-bulletin.response';
 
 @RestApiController('/onchurch/bulletins', 'Onchurch Bulletin')
 export class OnchurchBulletinController {

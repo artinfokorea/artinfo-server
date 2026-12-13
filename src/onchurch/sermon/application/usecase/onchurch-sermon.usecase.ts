@@ -13,7 +13,7 @@ export class OnchurchListMySermonsUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number): Promise<OnchurchSermon[]> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) return [];
     return this.repo.findAllByChurchId(church.id);
   }
@@ -27,7 +27,7 @@ export class OnchurchCreateMySermonUseCase {
     private readonly push: OnchurchPushService,
   ) {}
   async execute(userId: number, command: OnchurchSermonWriteCommand): Promise<OnchurchSermon> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchSermonChurchNotConfigured();
     const created = await this.repo.create(church.id, command);
     // 교회 사람들에게 앱 알림 — 응답을 기다리게 하지 않는다 (발송 실패는 서비스가 삼킨다)
@@ -43,7 +43,7 @@ export class OnchurchUpdateMySermonUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, id: number, command: OnchurchSermonWriteCommand): Promise<OnchurchSermon> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchSermonChurchNotConfigured();
     const owned = await this.repo.findOwnedById(church.id, id);
     if (!owned) throw new OnchurchSermonNotFound();
@@ -58,7 +58,7 @@ export class OnchurchDeleteMySermonUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, id: number): Promise<void> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchSermonChurchNotConfigured();
     const owned = await this.repo.findOwnedById(church.id, id);
     if (!owned) throw new OnchurchSermonNotFound();

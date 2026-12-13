@@ -1,10 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import {
-  IOnchurchGalleryRepository,
-  OnchurchGalleryWriteParams,
-} from '@/onchurch/gallery/domain/repository/onchurch-gallery.repository.interface';
+import { IOnchurchGalleryRepository, OnchurchGalleryWriteParams } from '@/onchurch/gallery/domain/repository/onchurch-gallery.repository.interface';
 import { OnchurchGallery } from '@/onchurch/gallery/domain/entity/onchurch-gallery.entity';
 import { OnchurchGalleryNotFound } from '@/onchurch/gallery/domain/exception/onchurch-gallery.exception';
 

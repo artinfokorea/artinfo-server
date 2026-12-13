@@ -16,7 +16,7 @@ export class OnchurchCheckSlugUseCase {
     if (!owner) return true;
     if (owner.ownerId === userId) return true;
     // 관리자가 자신이 관리하는 교회의 slug 를 확인하는 경우도 사용 가능 처리.
-    const managed = await this.managerResolver.resolveManagedChurch(userId);
+    const managed = await this.managerResolver.resolveManagedChurch(userId, 'site');
     return !!managed && managed.id === owner.id;
   }
 }

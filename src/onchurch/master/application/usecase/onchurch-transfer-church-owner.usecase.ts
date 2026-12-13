@@ -1,13 +1,7 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import {
-  IOnchurchUserRepository,
-  ONCHURCH_USER_REPOSITORY,
-} from '@/onchurch/user/domain/repository/onchurch-user.repository.interface';
+import { IOnchurchUserRepository, ONCHURCH_USER_REPOSITORY } from '@/onchurch/user/domain/repository/onchurch-user.repository.interface';
 import { ONCHURCH_USER_ROLE } from '@/onchurch/user/domain/entity/onchurch-user.entity';
-import {
-  IOnchurchChurchRepository,
-  ONCHURCH_CHURCH_REPOSITORY,
-} from '@/onchurch/church/domain/repository/onchurch-church.repository.interface';
+import { IOnchurchChurchRepository, ONCHURCH_CHURCH_REPOSITORY } from '@/onchurch/church/domain/repository/onchurch-church.repository.interface';
 
 export type TransferChurchOwnerResult = { ownerId: number; ownerName: string; ownerPhone: string };
 

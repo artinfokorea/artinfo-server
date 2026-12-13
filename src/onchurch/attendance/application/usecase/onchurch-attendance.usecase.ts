@@ -18,7 +18,7 @@ export class OnchurchGetAttendanceSessionUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, date: string, serviceType: string): Promise<number[]> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'saints');
     if (!church) return [];
     return this.repo.findPresentSaintIds(church.id, date, serviceType);
   }
@@ -31,7 +31,7 @@ export class OnchurchMarkAttendanceUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, command: OnchurchAttendanceMarkCommand): Promise<void> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'saints');
     if (!church) throw new OnchurchAttendanceChurchNotConfigured();
 
     const existing = await this.repo.findOne(church.id, command.saintId, command.date, command.serviceType);
@@ -66,7 +66,7 @@ export class OnchurchGetAttendanceStatsUseCase {
   ) {}
   async execute(userId: number, weeksRaw: number): Promise<OnchurchAttendanceStatsView> {
     const weeks = Math.min(52, Math.max(1, Math.floor(weeksRaw) || 4));
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'saints');
     if (!church) return { weeks, windowDates: 0, trend: [], byService: [], perSaint: [] };
 
     // 추이 차트는 최소 12주를 보여주고, 결석/출석률 집계는 선택한 weeks 창을 사용한다.
@@ -91,7 +91,7 @@ export class OnchurchListAttendanceSessionsUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number): Promise<OnchurchAttendanceSessionCount[]> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'saints');
     if (!church) return [];
     return this.repo.listSessions(church.id);
   }

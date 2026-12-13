@@ -42,11 +42,7 @@ export class OnchurchBannerController {
   }
 
   @RestApiPut(OnchurchBannerResponse, { path: '/me/:id', description: '내 교회 배너 수정', auth: [USER_TYPE.CLIENT] })
-  async updateMine(
-    @AuthSignature() signature: UserSignature,
-    @Param('id', ParseIntPipe) id: number,
-    @Body() request: OnchurchBannerWriteRequest,
-  ) {
+  async updateMine(@AuthSignature() signature: UserSignature, @Param('id', ParseIntPipe) id: number, @Body() request: OnchurchBannerWriteRequest) {
     const banner = await this.updateUseCase.execute(signature.id, id, request.toCommand());
     return new OnchurchBannerResponse(banner);
   }

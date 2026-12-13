@@ -27,10 +27,7 @@ export class OnchurchListPublicWorshipUseCase {
   async execute(slug: string): Promise<PublicWorshipView> {
     const church = await this.churchRepo.findBySlug(slug);
     if (!church) return { services: [], orders: [] };
-    const [services, orders] = await Promise.all([
-      this.serviceRepo.findActiveByChurchId(church.id),
-      this.orderRepo.findActiveByChurchId(church.id),
-    ]);
+    const [services, orders] = await Promise.all([this.serviceRepo.findActiveByChurchId(church.id), this.orderRepo.findActiveByChurchId(church.id)]);
     return { services, orders };
   }
 }

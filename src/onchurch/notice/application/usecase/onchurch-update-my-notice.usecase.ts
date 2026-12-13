@@ -15,7 +15,7 @@ export class OnchurchUpdateMyNoticeUseCase {
   ) {}
 
   async execute(userId: number, noticeId: number, command: OnchurchNoticeWriteCommand): Promise<OnchurchNotice> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchNoticeChurchNotConfigured();
     const owned = await this.noticeRepository.findOwnedById(church.id, noticeId);
     if (!owned) throw new OnchurchNoticeNotFound();

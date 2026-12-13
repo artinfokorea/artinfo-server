@@ -1,8 +1,5 @@
 import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import {
-  IOnchurchUserRepository,
-  ONCHURCH_USER_REPOSITORY,
-} from '@/onchurch/user/domain/repository/onchurch-user.repository.interface';
+import { IOnchurchUserRepository, ONCHURCH_USER_REPOSITORY } from '@/onchurch/user/domain/repository/onchurch-user.repository.interface';
 import { ONCHURCH_USER_ROLE } from '@/onchurch/user/domain/entity/onchurch-user.entity';
 import {
   IOnchurchLedgerRepository,
@@ -49,10 +46,7 @@ export class OnchurchListLedgerEntriesUseCase {
     params: { month: string | null; page: number; size: number },
   ): Promise<{ items: OnchurchLedgerEntry[]; totalCount: number; summary: OnchurchLedgerSummary }> {
     await assertMaster(this.userRepository, userId);
-    const [page, summary] = await Promise.all([
-      this.ledgerRepository.findPage(params),
-      this.ledgerRepository.summary({ month: params.month }),
-    ]);
+    const [page, summary] = await Promise.all([this.ledgerRepository.findPage(params), this.ledgerRepository.summary({ month: params.month })]);
     return { items: page.items, totalCount: page.totalCount, summary };
   }
 }

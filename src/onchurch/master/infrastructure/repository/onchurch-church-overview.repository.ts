@@ -18,12 +18,7 @@ export class OnchurchChurchOverviewRepository implements IOnchurchChurchOverview
     private readonly churchRepository: Repository<OnchurchChurch>,
   ) {}
 
-  async findPage(params: {
-    keyword: string | null;
-    publishedOnly: boolean;
-    page: number;
-    size: number;
-  }): Promise<PagingItems<OnchurchChurchOverviewRow>> {
+  async findPage(params: { keyword: string | null; publishedOnly: boolean; page: number; size: number }): Promise<PagingItems<OnchurchChurchOverviewRow>> {
     const keyword = params.keyword?.trim();
 
     // church.owner_id = user.id 직접 조인 (정식 relation이 아니므로 임의 조인 사용)
@@ -50,19 +45,14 @@ export class OnchurchChurchOverviewRepository implements IOnchurchChurchOverview
       // 소유자(owner)의 마지막 세션 갱신 시각 = 마지막 접속(활동) 근사치.
       // 로그인 시 onchurch_auths 행이 INSERT되고, 토큰 갱신 시 updated_at이 UPDATE된다.
       .leftJoin(
-        (sub) =>
-          sub
-            .select('auth.user_id', 'user_id')
-            .addSelect('MAX(auth.updated_at)', 'last_activity')
-            .from(OnchurchAuth, 'auth')
-            .groupBy('auth.user_id'),
+        sub => sub.select('auth.user_id', 'user_id').addSelect('MAX(auth.updated_at)', 'last_activity').from(OnchurchAuth, 'auth').groupBy('auth.user_id'),
         'sess',
         'sess.user_id = church.owner_id',
       )
       // 추천인 이벤트: 추천한 교회 이름(self join) + 이 교회를 추천인으로 입력한 교회 수.
       .leftJoin(OnchurchChurch, 'referrer', 'referrer.id = church.referred_by_church_id')
       .leftJoin(
-        (sub) =>
+        sub =>
           sub
             .select('c2.referred_by_church_id', 'church_id')
             .addSelect('COUNT(*)', 'referred_count')
@@ -98,7 +88,7 @@ export class OnchurchChurchOverviewRepository implements IOnchurchChurchOverview
       .limit(params.size)
       .getRawMany();
 
-    const items: OnchurchChurchOverviewRow[] = rows.map((r) => ({
+    const items: OnchurchChurchOverviewRow[] = rows.map(r => ({
       id: Number(r.id),
       name: r.name,
       slug: r.slug,
@@ -171,11 +161,7 @@ export class OnchurchChurchOverviewRepository implements IOnchurchChurchOverview
     const result = await this.churchRepository
       .createQueryBuilder()
       .update()
-      .set(
-        isPublished
-          ? { isPublished: true, firstPublishedAt: () => 'COALESCE(first_published_at, NOW())' }
-          : { isPublished: false },
-      )
+      .set(isPublished ? { isPublished: true, firstPublishedAt: () => 'COALESCE(first_published_at, NOW())' } : { isPublished: false })
       .where('id = :churchId', { churchId })
       .execute();
     return (result.affected ?? 0) > 0;

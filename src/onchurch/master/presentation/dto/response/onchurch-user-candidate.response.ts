@@ -23,6 +23,6 @@ export class OnchurchUserCandidateListResponse {
   @ApiProperty({ type: [OnchurchUserCandidateResponse] }) items: OnchurchUserCandidateResponse[];
 
   constructor(users: OnchurchUser[]) {
-    this.items = users.map((u) => new OnchurchUserCandidateResponse(u));
+    this.items = users.map(u => new OnchurchUserCandidateResponse(u));
   }
 }

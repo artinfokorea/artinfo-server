@@ -13,7 +13,7 @@ export class OnchurchListMyEventsUseCase {
   ) {}
 
   async execute(userId: number): Promise<OnchurchEvent[]> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) return [];
     return this.eventRepository.findAllByChurchId(church.id);
   }

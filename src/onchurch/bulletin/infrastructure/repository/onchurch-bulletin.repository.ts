@@ -1,10 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import {
-  IOnchurchBulletinRepository,
-  OnchurchBulletinWriteParams,
-} from '@/onchurch/bulletin/domain/repository/onchurch-bulletin.repository.interface';
+import { IOnchurchBulletinRepository, OnchurchBulletinWriteParams } from '@/onchurch/bulletin/domain/repository/onchurch-bulletin.repository.interface';
 import { OnchurchBulletin } from '@/onchurch/bulletin/domain/entity/onchurch-bulletin.entity';
 
 @Injectable()

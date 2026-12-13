@@ -22,7 +22,7 @@ export class OnchurchCommunityCategoryListResponse {
   @ApiProperty({ type: [OnchurchCommunityCategoryResponse] })
   categories: OnchurchCommunityCategoryResponse[];
   constructor(items: OnchurchCommunityCategory[]) {
-    this.categories = items.map((c) => new OnchurchCommunityCategoryResponse(c));
+    this.categories = items.map(c => new OnchurchCommunityCategoryResponse(c));
   }
 }
 
@@ -63,7 +63,7 @@ export class OnchurchPublicCommunityPostListResponse {
   totalCount: number;
 
   constructor(items: OnchurchCommunityPost[], totalCount: number, commentCounts?: Map<number, number>) {
-    this.posts = items.map((p) => new OnchurchCommunityPostResponse(p, commentCounts?.get(p.id) ?? 0));
+    this.posts = items.map(p => new OnchurchCommunityPostResponse(p, commentCounts?.get(p.id) ?? 0));
     this.totalCount = totalCount;
   }
 }
@@ -92,7 +92,7 @@ export class OnchurchCommunityCommentListResponse {
   comments: OnchurchCommunityCommentResponse[];
 
   constructor(items: OnchurchCommunityComment[]) {
-    this.comments = items.map((c) => new OnchurchCommunityCommentResponse(c));
+    this.comments = items.map(c => new OnchurchCommunityCommentResponse(c));
   }
 }
 
@@ -132,6 +132,6 @@ export class OnchurchCommunityPostManageListResponse {
   posts: OnchurchCommunityPostManageResponse[];
 
   constructor(items: OnchurchCommunityPost[]) {
-    this.posts = items.map((p) => new OnchurchCommunityPostManageResponse(p));
+    this.posts = items.map(p => new OnchurchCommunityPostManageResponse(p));
   }
 }

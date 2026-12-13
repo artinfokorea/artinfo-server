@@ -75,19 +75,38 @@ export class OnchurchChurchResponse {
   @ApiProperty({ type: String, required: true, description: "공개 사이트 고정 UI 문구 언어 ('ko' | 'en')" })
   siteLang: string;
 
-  @ApiProperty({ type: String, required: true, description: "공개 홈페이지 템플릿 ID (미지정 시 'default'). 지원 템플릿 목록은 프론트 레지스트리가 관리하며, 미지원 값은 프론트에서 default로 폴백" })
+  @ApiProperty({
+    type: String,
+    required: true,
+    description: "공개 홈페이지 템플릿 ID (미지정 시 'default'). 지원 템플릿 목록은 프론트 레지스트리가 관리하며, 미지원 값은 프론트에서 default로 폴백",
+  })
   siteTemplate: string;
 
-  @ApiProperty({ required: false, nullable: true, description: "공개 홈페이지 디자인 설정 { colors: { main, point } | null, sections: { [섹션키]: 'default' | 'modern' } }. null 이면 미설정(site_template 기준 렌더)" })
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    description:
+      "공개 홈페이지 디자인 설정 { colors: { main, point } | null, sections: { [섹션키]: 'default' | 'modern' } }. null 이면 미설정(site_template 기준 렌더)",
+  })
   siteDesign: OnchurchSiteDesign | null;
 
-  @ApiProperty({ type: String, required: false, nullable: true, description: '교회 자체 도메인 대표 호스트 (미연결이면 null). 이 값이 있으면 공개 사이트의 대표 주소가 된다' })
+  @ApiProperty({
+    type: String,
+    required: false,
+    nullable: true,
+    description: '교회 자체 도메인 대표 호스트 (미연결이면 null). 이 값이 있으면 공개 사이트의 대표 주소가 된다',
+  })
   customDomain: string | null;
 
   @ApiProperty({ type: Boolean, required: true, description: '사이트 운영 중 여부' })
   isPublished: boolean;
 
-  @ApiProperty({ type: String, required: false, nullable: true, description: '최초 사이트 오픈(첫 공개) 시각 — 한 번이라도 오픈하면 채워지고 이후 OFF해도 유지' })
+  @ApiProperty({
+    type: String,
+    required: false,
+    nullable: true,
+    description: '최초 사이트 오픈(첫 공개) 시각 — 한 번이라도 오픈하면 채워지고 이후 OFF해도 유지',
+  })
   firstPublishedAt: string | null;
 
   @ApiProperty({ type: Boolean, required: false, description: '공개 사이트 조회에서만: 소유자가 테스트 계정(is_test)인지 — 시험 기능 노출 판단용' })
@@ -191,7 +210,7 @@ export class OnchurchPublicChurchListResponse {
   churches: OnchurchPublicChurchListItemResponse[];
 
   constructor(churches: OnchurchChurch[]) {
-    this.churches = churches.map((c) => new OnchurchPublicChurchListItemResponse(c));
+    this.churches = churches.map(c => new OnchurchPublicChurchListItemResponse(c));
   }
 }
 
@@ -220,7 +239,7 @@ export class OnchurchChurchSearchResponse {
   churches: OnchurchChurchSearchItemResponse[];
 
   constructor(rows: OnchurchChurchSearchRow[]) {
-    this.churches = rows.map((r) => new OnchurchChurchSearchItemResponse(r));
+    this.churches = rows.map(r => new OnchurchChurchSearchItemResponse(r));
   }
 }
 
@@ -231,17 +250,33 @@ export class OnchurchMyChurchResponse {
   @ApiProperty({ type: OnchurchSubscriptionResponse, required: true })
   subscription: OnchurchSubscriptionResponse;
 
-  @ApiProperty({ type: String, enum: ['owner', 'admin', 'member'], required: false, nullable: true, description: '현재 사용자의 교회 내 등급 (관리자페이지 게이팅용)' })
+  @ApiProperty({
+    type: String,
+    enum: ['owner', 'admin', 'member'],
+    required: false,
+    nullable: true,
+    description: '현재 사용자의 교회 내 등급 (관리자페이지 게이팅용)',
+  })
   churchRole: 'owner' | 'admin' | 'member' | null;
 
   @ApiProperty({ type: Boolean, required: true, description: '교회 소유자가 테스트 계정(owner.is_test)인지 — 새 관리자 화면 등 시험 기능의 노출 판단용' })
   isTest: boolean;
 
-  constructor(church: OnchurchChurch | null, user: OnchurchUser, churchRole: 'owner' | 'admin' | 'member' | null = null, isTest = false) {
+  @ApiProperty({ type: [String], description: '내 권한: master·site·saints·finance·ppt — 관리자 페이지가 맡은 영역만 보인다' })
+  permissions: string[];
+
+  constructor(
+    church: OnchurchChurch | null,
+    user: OnchurchUser,
+    churchRole: 'owner' | 'admin' | 'member' | null = null,
+    isTest = false,
+    permissions: string[] = [],
+  ) {
     this.church = church ? new OnchurchChurchResponse(church) : null;
     this.subscription = new OnchurchSubscriptionResponse(user);
     this.churchRole = churchRole;
     this.isTest = isTest;
+    this.permissions = permissions;
   }
 }
 
@@ -260,6 +295,6 @@ export class OnchurchCustomDomainListResponse {
   domains: OnchurchCustomDomainItemResponse[];
 
   constructor(mappings: OnchurchCustomDomainMapping[]) {
-    this.domains = mappings.map((m) => new OnchurchCustomDomainItemResponse(m));
+    this.domains = mappings.map(m => new OnchurchCustomDomainItemResponse(m));
   }
 }

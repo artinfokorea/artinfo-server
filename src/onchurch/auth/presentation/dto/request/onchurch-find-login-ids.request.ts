@@ -10,6 +10,12 @@ export class OnchurchFindLoginIdsRequest {
 
   @IsOptional()
   @MaxLength(120)
-  @ApiProperty({ type: String, required: false, description: '교회 사이트에서 찾는 경우 해당 교회 slug (해당 교회 소속 계정만 조회)', nullable: true, example: 'sungdong' })
+  @ApiProperty({
+    type: String,
+    required: false,
+    description: '교회 사이트에서 찾는 경우 해당 교회 slug (해당 교회 소속 계정만 조회)',
+    nullable: true,
+    example: 'sungdong',
+  })
   churchSlug?: string | null;
 }

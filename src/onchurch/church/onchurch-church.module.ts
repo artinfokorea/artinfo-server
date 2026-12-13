@@ -12,8 +12,10 @@ import {
   OnchurchListChurchMembersUseCase,
   OnchurchRemoveChurchMemberUseCase,
   OnchurchChangeChurchMemberRoleUseCase,
+  OnchurchSetChurchMemberPermissionsUseCase,
 } from '@/onchurch/church/application/usecase/onchurch-church-member.usecase';
 import { OnchurchChurchManagerResolver } from '@/onchurch/church/application/service/onchurch-church-manager.resolver';
+import { OnchurchMemberPermissionRepository } from '@/onchurch/church/application/service/onchurch-member-permission.repository';
 import { OnchurchScanMyChurchUseCase } from '@/onchurch/church/application/usecase/onchurch-scan-my-church.usecase';
 import { OnchurchUpsertMyChurchUseCase } from '@/onchurch/church/application/usecase/onchurch-upsert-my-church.usecase';
 import { OnchurchPublishMyChurchUseCase } from '@/onchurch/church/application/usecase/onchurch-publish-my-church.usecase';
@@ -57,13 +59,16 @@ import { SchedulerLockModule } from '@/common/scheduler/scheduler-lock.module';
     OnchurchListChurchMembersUseCase,
     OnchurchRemoveChurchMemberUseCase,
     OnchurchChangeChurchMemberRoleUseCase,
+    OnchurchSetChurchMemberPermissionsUseCase,
     OnchurchChurchManagerResolver,
+    OnchurchMemberPermissionRepository,
     AwsSesService,
   ],
   exports: [
     ONCHURCH_CHURCH_REPOSITORY,
     OnchurchChurchRequiredService,
     OnchurchChurchManagerResolver,
+    OnchurchMemberPermissionRepository,
     OnchurchUpsertMyChurchUseCase,
     OnchurchPublishMyChurchUseCase,
     OnchurchApplyReferralCodeUseCase,

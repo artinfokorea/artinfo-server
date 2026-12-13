@@ -1,11 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { OnchurchGallery } from '@/onchurch/gallery/domain/entity/onchurch-gallery.entity';
 import { OnchurchGalleryCategory } from '@/onchurch/gallery/domain/entity/onchurch-gallery-category.entity';
-import {
-  PublicGalleryView,
-  PublicGalleryGroup,
-  PublicGalleryPhoto,
-} from '@/onchurch/gallery/application/usecase/onchurch-list-public-gallery.usecase';
+import { PublicGalleryView, PublicGalleryGroup, PublicGalleryPhoto } from '@/onchurch/gallery/application/usecase/onchurch-list-public-gallery.usecase';
 
 export class OnchurchGalleryCategoryResponse {
   @ApiProperty({ type: Number }) id: number;

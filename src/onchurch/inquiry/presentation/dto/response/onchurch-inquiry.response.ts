@@ -24,6 +24,6 @@ export class OnchurchInquiryListResponse {
   inquiries: OnchurchInquiryResponse[];
 
   constructor(items: OnchurchInquiry[]) {
-    this.inquiries = items.map((it) => new OnchurchInquiryResponse(it));
+    this.inquiries = items.map(it => new OnchurchInquiryResponse(it));
   }
 }

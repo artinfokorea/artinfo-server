@@ -76,21 +76,11 @@ export class OnchurchBulletinWriteRequest {
       issueNo: sOrNull(this.issueNo),
       coverVerse: (this.coverVerse ?? '').trim() || null,
       coverVerseRef: sOrNull(this.coverVerseRef),
-      worshipOrder: (this.worshipOrder ?? [])
-        .map((o) => ({ item: s(o?.item), detail: sOrNull(o?.detail), leader: sOrNull(o?.leader) }))
-        .filter((o) => o.item),
-      worshipServices: (this.worshipServices ?? [])
-        .map((o) => ({ name: s(o?.name), time: s(o?.time), meta: sOrNull(o?.meta) }))
-        .filter((o) => o.name || o.time),
-      staff: (this.staff ?? [])
-        .map((o) => ({ name: s(o?.name), role: sOrNull(o?.role), area: sOrNull(o?.area) }))
-        .filter((o) => o.name),
-      news: (this.news ?? [])
-        .map((o) => ({ title: s(o?.title), content: sOrNull(o?.content) }))
-        .filter((o) => o.title || o.content),
-      volunteers: (this.volunteers ?? [])
-        .map((o) => ({ key: s(o?.key), value: s(o?.value) }))
-        .filter((o) => o.key || o.value),
+      worshipOrder: (this.worshipOrder ?? []).map(o => ({ item: s(o?.item), detail: sOrNull(o?.detail), leader: sOrNull(o?.leader) })).filter(o => o.item),
+      worshipServices: (this.worshipServices ?? []).map(o => ({ name: s(o?.name), time: s(o?.time), meta: sOrNull(o?.meta) })).filter(o => o.name || o.time),
+      staff: (this.staff ?? []).map(o => ({ name: s(o?.name), role: sOrNull(o?.role), area: sOrNull(o?.area) })).filter(o => o.name),
+      news: (this.news ?? []).map(o => ({ title: s(o?.title), content: sOrNull(o?.content) })).filter(o => o.title || o.content),
+      volunteers: (this.volunteers ?? []).map(o => ({ key: s(o?.key), value: s(o?.value) })).filter(o => o.key || o.value),
     });
   }
 }

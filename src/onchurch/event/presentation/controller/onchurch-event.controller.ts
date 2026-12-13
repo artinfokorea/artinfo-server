@@ -33,11 +33,7 @@ export class OnchurchEventController {
   }
 
   @RestApiPut(OnchurchEventResponse, { path: '/me/:id', description: '내 교회 일정 수정', auth: [USER_TYPE.CLIENT] })
-  async updateMine(
-    @AuthSignature() signature: UserSignature,
-    @Param('id', ParseIntPipe) id: number,
-    @Body() request: OnchurchEventWriteRequest,
-  ) {
+  async updateMine(@AuthSignature() signature: UserSignature, @Param('id', ParseIntPipe) id: number, @Body() request: OnchurchEventWriteRequest) {
     const event = await this.updateUseCase.execute(signature.id, id, request.toCommand());
     return new OnchurchEventResponse(event);
   }

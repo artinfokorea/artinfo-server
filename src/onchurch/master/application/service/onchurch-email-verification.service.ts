@@ -89,7 +89,7 @@ export class OnchurchEmailVerificationService {
 
   // MX 서버에 25번으로 접속해 RCPT TO 응답을 본다.
   private probeMailbox(mxHost: string, email: string): Promise<ProbeResult> {
-    return new Promise((resolve) => {
+    return new Promise(resolve => {
       let stage = 0; // 0:greeting 1:helo 2:mailfrom 3:rcpt
       let settled = false;
       const socket = net.createConnection(25, mxHost);
@@ -112,7 +112,7 @@ export class OnchurchEmailVerificationService {
       socket.on('timeout', () => done(stage === 0 ? 'unavailable' : 'unknown'));
       socket.on('error', () => done('unavailable'));
 
-      socket.on('data', (buf) => {
+      socket.on('data', buf => {
         const code = parseInt(buf.toString().slice(0, 3), 10);
         if (stage === 0) {
           if (code !== 220) return done('unknown');

@@ -21,6 +21,6 @@ export class OnchurchEmailTemplateListResponse {
   @ApiProperty({ type: [OnchurchEmailTemplateResponse] }) items: OnchurchEmailTemplateResponse[];
 
   constructor(templates: OnchurchEmailTemplate[]) {
-    this.items = templates.map((t) => new OnchurchEmailTemplateResponse(t));
+    this.items = templates.map(t => new OnchurchEmailTemplateResponse(t));
   }
 }

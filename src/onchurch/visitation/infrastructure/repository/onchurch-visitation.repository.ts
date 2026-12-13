@@ -1,10 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import {
-  IOnchurchVisitationRepository,
-  OnchurchVisitationWriteParams,
-} from '@/onchurch/visitation/domain/repository/onchurch-visitation.repository.interface';
+import { IOnchurchVisitationRepository, OnchurchVisitationWriteParams } from '@/onchurch/visitation/domain/repository/onchurch-visitation.repository.interface';
 import { OnchurchVisitation } from '@/onchurch/visitation/domain/entity/onchurch-visitation.entity';
 import { OnchurchVisitationNotFound } from '@/onchurch/visitation/domain/exception/onchurch-visitation.exception';
 

@@ -1,19 +1,10 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import {
-  IOnchurchUserRepository,
-  ONCHURCH_USER_REPOSITORY,
-} from '@/onchurch/user/domain/repository/onchurch-user.repository.interface';
+import { IOnchurchUserRepository, ONCHURCH_USER_REPOSITORY } from '@/onchurch/user/domain/repository/onchurch-user.repository.interface';
 import { ONCHURCH_USER_ROLE } from '@/onchurch/user/domain/entity/onchurch-user.entity';
-import {
-  IOnchurchEmailLogRepository,
-  ONCHURCH_EMAIL_LOG_REPOSITORY,
-} from '@/onchurch/master/domain/repository/onchurch-email-log.repository.interface';
-import {
-  ONCHURCH_BULK_EMAIL_QUEUE,
-  OnchurchBulkEmailJob,
-} from '@/onchurch/master/application/queue/onchurch-bulk-email.queue';
+import { IOnchurchEmailLogRepository, ONCHURCH_EMAIL_LOG_REPOSITORY } from '@/onchurch/master/domain/repository/onchurch-email-log.repository.interface';
+import { ONCHURCH_BULK_EMAIL_QUEUE, OnchurchBulkEmailJob } from '@/onchurch/master/application/queue/onchurch-bulk-email.queue';
 
 export type EnqueueBulkEmailResult = { logId: number; total: number };
 
@@ -64,7 +55,7 @@ export class OnchurchEnqueueBulkEmailUseCase {
 
     // 수신자 1명당 1개의 job. attempts/backoff로 일시 오류(SES throttle 등) 재시도.
     await this.queue.addBulk(
-      candidates.map((email) => ({
+      candidates.map(email => ({
         name: 'send',
         data: { logId, email, subject: params.subject },
         opts: {

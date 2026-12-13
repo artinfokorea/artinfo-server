@@ -31,7 +31,10 @@ export class OnchurchListPublicCommunityPostsUseCase {
     const take = Math.min(100, Math.max(1, params.size));
     const { items, totalCount } = await this.postRepository.findVisiblePagedByChurchId(church.id, { category: params.category, skip, take });
     // 카드에 댓글 수를 붙인다 — 페이지 단위 한 번의 집계 쿼리.
-    const commentCounts = await this.commentRepository.countByPostIds(church.id, items.map((p) => p.id));
+    const commentCounts = await this.commentRepository.countByPostIds(
+      church.id,
+      items.map(p => p.id),
+    );
     return { items, totalCount, commentCounts };
   }
 }

@@ -78,7 +78,7 @@ export class OnchurchDeleteMyCommunityCommentUseCase {
     const comment = await this.commentRepository.findById(churchId, id);
     if (!comment) throw new OnchurchCommunityCommentNotFound();
     if (comment.authorId !== user.id) {
-      const managed = await this.managerResolver.resolveManagedChurch(userId);
+      const managed = await this.managerResolver.resolveManagedChurch(userId, 'site');
       if (!managed || managed.id !== churchId) throw new OnchurchCommunityCommentForbidden();
     }
     await this.commentRepository.remove(comment);

@@ -3,15 +3,8 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { AwsSesService } from '@/aws/ses/aws-ses.service';
 import { OnchurchEmailVerificationService } from '@/onchurch/master/application/service/onchurch-email-verification.service';
-import {
-  IOnchurchEmailLogRepository,
-  ONCHURCH_EMAIL_LOG_REPOSITORY,
-} from '@/onchurch/master/domain/repository/onchurch-email-log.repository.interface';
-import {
-  ONCHURCH_BULK_EMAIL_MAIL_FROM,
-  ONCHURCH_BULK_EMAIL_QUEUE,
-  OnchurchBulkEmailJob,
-} from '@/onchurch/master/application/queue/onchurch-bulk-email.queue';
+import { IOnchurchEmailLogRepository, ONCHURCH_EMAIL_LOG_REPOSITORY } from '@/onchurch/master/domain/repository/onchurch-email-log.repository.interface';
+import { ONCHURCH_BULK_EMAIL_MAIL_FROM, ONCHURCH_BULK_EMAIL_QUEUE, OnchurchBulkEmailJob } from '@/onchurch/master/application/queue/onchurch-bulk-email.queue';
 
 // 동시 발송 수 / 초당 발송 상한 — SES 전송 한도에 맞춰 환경변수로 조절.
 const CONCURRENCY = parseInt(process.env['SES_SEND_CONCURRENCY'] ?? '10', 10);
@@ -90,11 +83,7 @@ export class OnchurchBulkEmailProcessor extends WorkerHost {
   private buildHtml(content: string): string {
     const looksLikeHtml = /<\/?[a-z][^>]*>/i.test(content);
     const body = looksLikeHtml ? content : content.replace(/\r\n/g, '\n').replace(/\n/g, '<br />');
-    return [
-      '<div style="font-family: \'Apple SD Gothic Neo\', sans-serif; font-size: 15px; line-height: 1.7; color: #222;">',
-      body,
-      '</div>',
-    ].join('');
+    return ['<div style="font-family: \'Apple SD Gothic Neo\', sans-serif; font-size: 15px; line-height: 1.7; color: #222;">', body, '</div>'].join('');
   }
 
   // SES throttle / 네트워크 / 5xx 등 일시 오류만 재시도 대상으로 본다.

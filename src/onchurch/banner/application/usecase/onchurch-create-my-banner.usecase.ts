@@ -15,7 +15,7 @@ export class OnchurchCreateMyBannerUseCase {
   ) {}
 
   async execute(userId: number, command: OnchurchBannerWriteCommand): Promise<OnchurchBanner> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchChurchNotConfigured();
     return this.bannerRepository.create(church.id, command);
   }

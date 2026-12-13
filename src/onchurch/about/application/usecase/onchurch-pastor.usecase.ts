@@ -15,7 +15,7 @@ export class OnchurchScanMyPastorUseCase {
   ) {}
 
   async execute(userId: number): Promise<OnchurchPastor | null> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) return null;
     return this.pastorRepository.findByChurchId(church.id);
   }
@@ -31,7 +31,7 @@ export class OnchurchUpsertMyPastorUseCase {
   ) {}
 
   async execute(userId: number, command: OnchurchPastorWriteCommand): Promise<OnchurchPastor> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchAboutChurchNotConfigured();
     const saved = await this.pastorRepository.upsertByChurchId(church.id, command);
     await this.requiredService.autoUnpublishIfMissing(church);

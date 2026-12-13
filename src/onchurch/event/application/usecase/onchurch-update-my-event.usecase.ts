@@ -15,7 +15,7 @@ export class OnchurchUpdateMyEventUseCase {
   ) {}
 
   async execute(userId: number, eventId: number, command: OnchurchEventWriteCommand): Promise<OnchurchEvent> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchEventChurchNotConfigured();
     const owned = await this.eventRepository.findOwnedById(church.id, eventId);
     if (!owned) throw new OnchurchEventNotFound();

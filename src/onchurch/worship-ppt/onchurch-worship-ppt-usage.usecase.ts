@@ -14,7 +14,7 @@ export class OnchurchWorshipPptUsageUseCase {
   ) {}
 
   async recordCreated(userId: number): Promise<void> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'ppt');
     if (!church) throw new ForbiddenException('교회 관리자만 사용할 수 있습니다.');
     await this.usage.record(church.id, userId, 'worship-ppt');
   }

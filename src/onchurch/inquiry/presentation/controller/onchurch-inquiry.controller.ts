@@ -3,10 +3,7 @@ import { RestApiController, RestApiGet, RestApiPost } from '@/common/decorator/r
 import { AuthSignature } from '@/common/decorator/AuthSignature';
 import { UserSignature } from '@/common/type/type';
 import { USER_TYPE } from '@/user/entity/user.entity';
-import {
-  OnchurchCreateMyInquiryUseCase,
-  OnchurchListMyInquiriesUseCase,
-} from '@/onchurch/inquiry/application/usecase/onchurch-inquiry.usecase';
+import { OnchurchCreateMyInquiryUseCase, OnchurchListMyInquiriesUseCase } from '@/onchurch/inquiry/application/usecase/onchurch-inquiry.usecase';
 import { OnchurchInquiryWriteRequest } from '@/onchurch/inquiry/presentation/dto/request/onchurch-inquiry-write.request';
 import { OnchurchInquiryListResponse, OnchurchInquiryResponse } from '@/onchurch/inquiry/presentation/dto/response/onchurch-inquiry.response';
 

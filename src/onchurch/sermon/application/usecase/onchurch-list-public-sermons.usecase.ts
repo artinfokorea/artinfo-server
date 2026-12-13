@@ -1,8 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import {
-  ONCHURCH_SERMON_REPOSITORY,
-  IOnchurchSermonRepository,
-} from '@/onchurch/sermon/domain/repository/onchurch-sermon.repository.interface';
+import { ONCHURCH_SERMON_REPOSITORY, IOnchurchSermonRepository } from '@/onchurch/sermon/domain/repository/onchurch-sermon.repository.interface';
 import {
   ONCHURCH_SERMON_SERIES_REPOSITORY,
   IOnchurchSermonSeriesRepository,
@@ -27,10 +24,7 @@ export class OnchurchListPublicSermonsUseCase {
   async execute(slug: string): Promise<PublicSermonView> {
     const church = await this.churchRepo.findBySlug(slug);
     if (!church) return { series: [], sermons: [] };
-    const [series, sermons] = await Promise.all([
-      this.seriesRepo.findActiveByChurchId(church.id),
-      this.sermonRepo.findActiveByChurchId(church.id),
-    ]);
+    const [series, sermons] = await Promise.all([this.seriesRepo.findActiveByChurchId(church.id), this.sermonRepo.findActiveByChurchId(church.id)]);
     return { series, sermons };
   }
 }

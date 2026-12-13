@@ -8,11 +8,7 @@ export class OnchurchPublicEventController {
   constructor(private readonly listPublicUseCase: OnchurchListPublicEventsUseCase) {}
 
   @RestApiGet(OnchurchEventListResponse, { path: '/:slug/events', description: '공개 - 특정 교회의 활성 일정 목록 (선택적 from/to 범위)' })
-  async listPublic(
-    @Param('slug') slug: string,
-    @Query('from') fromRaw?: string,
-    @Query('to') toRaw?: string,
-  ) {
+  async listPublic(@Param('slug') slug: string, @Query('from') fromRaw?: string, @Query('to') toRaw?: string) {
     const from = fromRaw ? new Date(fromRaw) : null;
     const to = toRaw ? new Date(toRaw) : null;
     const events = await this.listPublicUseCase.execute(slug, {

@@ -26,11 +26,7 @@ import { OnchurchChurchModule } from '@/onchurch/church/onchurch-church.module';
 import { OnchurchAttendanceModule } from '@/onchurch/attendance/onchurch-attendance.module';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([OnchurchWorshipService, OnchurchWorshipOrder]),
-    OnchurchChurchModule,
-    OnchurchAttendanceModule,
-  ],
+  imports: [TypeOrmModule.forFeature([OnchurchWorshipService, OnchurchWorshipOrder]), OnchurchChurchModule, OnchurchAttendanceModule],
   controllers: [OnchurchWorshipServiceController, OnchurchWorshipOrderController, OnchurchPublicWorshipController],
   providers: [
     { provide: ONCHURCH_WORSHIP_SERVICE_REPOSITORY, useClass: OnchurchWorshipServiceRepository },

@@ -19,7 +19,7 @@ export class OnchurchAttendanceRepository implements IOnchurchAttendanceReposito
 
   async findPresentSaintIds(churchId: number, date: string, serviceType: string): Promise<number[]> {
     const rows = await this.repo.find({ where: { churchId, date, serviceType } });
-    return rows.map((r) => r.saintId);
+    return rows.map(r => r.saintId);
   }
 
   async findOne(churchId: number, saintId: number, date: string, serviceType: string): Promise<OnchurchAttendance | null> {
@@ -55,7 +55,7 @@ export class OnchurchAttendanceRepository implements IOnchurchAttendanceReposito
       .addOrderBy('a.serviceType', 'ASC')
       .limit(60)
       .getRawMany<{ date: string; serviceType: string; count: string }>();
-    return rows.map((r) => ({ date: r.date, serviceType: r.serviceType, count: Number(r.count) }));
+    return rows.map(r => ({ date: r.date, serviceType: r.serviceType, count: Number(r.count) }));
   }
 
   async trendByDate(churchId: number, fromDate: string): Promise<OnchurchAttendanceDateCount[]> {
@@ -69,7 +69,7 @@ export class OnchurchAttendanceRepository implements IOnchurchAttendanceReposito
       .groupBy('a.date')
       .orderBy('a.date', 'ASC')
       .getRawMany<{ date: string; count: string }>();
-    return rows.map((r) => ({ date: r.date, count: Number(r.count) }));
+    return rows.map(r => ({ date: r.date, count: Number(r.count) }));
   }
 
   async statsByService(churchId: number, fromDate: string): Promise<OnchurchAttendanceServiceStat[]> {
@@ -84,7 +84,7 @@ export class OnchurchAttendanceRepository implements IOnchurchAttendanceReposito
       .groupBy('a.serviceType')
       .orderBy('total', 'DESC')
       .getRawMany<{ serviceType: string; total: string; occurrences: string }>();
-    return rows.map((r) => ({ serviceType: r.serviceType, total: Number(r.total), occurrences: Number(r.occurrences) }));
+    return rows.map(r => ({ serviceType: r.serviceType, total: Number(r.total), occurrences: Number(r.occurrences) }));
   }
 
   async countBySaint(churchId: number, fromDate: string): Promise<OnchurchAttendanceSaintCount[]> {
@@ -97,7 +97,7 @@ export class OnchurchAttendanceRepository implements IOnchurchAttendanceReposito
       .andWhere('a.date >= :fromDate', { fromDate })
       .groupBy('a.saintId')
       .getRawMany<{ saintId: string; count: string }>();
-    return rows.map((r) => ({ saintId: Number(r.saintId), count: Number(r.count) }));
+    return rows.map(r => ({ saintId: Number(r.saintId), count: Number(r.count) }));
   }
 
   async countDistinctDates(churchId: number, fromDate: string): Promise<number> {

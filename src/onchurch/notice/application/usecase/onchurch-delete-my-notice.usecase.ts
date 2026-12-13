@@ -13,7 +13,7 @@ export class OnchurchDeleteMyNoticeUseCase {
   ) {}
 
   async execute(userId: number, noticeId: number): Promise<void> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchNoticeChurchNotConfigured();
     const owned = await this.noticeRepository.findOwnedById(church.id, noticeId);
     if (!owned) throw new OnchurchNoticeNotFound();

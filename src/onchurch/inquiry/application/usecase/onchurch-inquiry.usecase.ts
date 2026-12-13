@@ -1,14 +1,8 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import {
-  IOnchurchInquiryRepository,
-  ONCHURCH_INQUIRY_REPOSITORY,
-} from '@/onchurch/inquiry/domain/repository/onchurch-inquiry.repository.interface';
+import { IOnchurchInquiryRepository, ONCHURCH_INQUIRY_REPOSITORY } from '@/onchurch/inquiry/domain/repository/onchurch-inquiry.repository.interface';
 import { OnchurchInquiry } from '@/onchurch/inquiry/domain/entity/onchurch-inquiry.entity';
 import { AwsSesService } from '@/aws/ses/aws-ses.service';
-import {
-  IOnchurchUserRepository,
-  ONCHURCH_USER_REPOSITORY,
-} from '@/onchurch/user/domain/repository/onchurch-user.repository.interface';
+import { IOnchurchUserRepository, ONCHURCH_USER_REPOSITORY } from '@/onchurch/user/domain/repository/onchurch-user.repository.interface';
 import { ONCHURCH_MAIL_FROM } from '@/onchurch/onchurch-mail.constant';
 
 const SUPPORT_NOTIFY_TO = 'chorales@naver.com';

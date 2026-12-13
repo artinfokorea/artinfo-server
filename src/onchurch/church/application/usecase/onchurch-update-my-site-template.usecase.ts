@@ -20,7 +20,7 @@ export class OnchurchUpdateMySiteTemplateUseCase {
   // 미지원 값은 프론트에서 default로 폴백되므로 새 템플릿 추가 시 서버 배포가 필요 없다.
   async execute(userId: number, siteTemplate: string | null): Promise<OnchurchChurch> {
     // 관리자도 바꿀 수 있도록 실제 교회 소유자(owner_id) 기준으로 동작한다.
-    const ownerId = await this.managerResolver.resolveOwnerId(userId);
+    const ownerId = await this.managerResolver.resolveOwnerId(userId, 'site');
     const value = siteTemplate?.trim() || 'default';
     return this.churchRepository.updateSiteTemplate(ownerId, value);
   }

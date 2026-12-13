@@ -1,17 +1,11 @@
 import { ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import {
-  IOnchurchUserRepository,
-  ONCHURCH_USER_REPOSITORY,
-} from '@/onchurch/user/domain/repository/onchurch-user.repository.interface';
+import { IOnchurchUserRepository, ONCHURCH_USER_REPOSITORY } from '@/onchurch/user/domain/repository/onchurch-user.repository.interface';
 import { ONCHURCH_USER_ROLE, OnchurchUser } from '@/onchurch/user/domain/entity/onchurch-user.entity';
 import {
   IOnchurchChurchOverviewRepository,
   ONCHURCH_CHURCH_OVERVIEW_REPOSITORY,
 } from '@/onchurch/master/domain/repository/onchurch-church-overview.repository.interface';
-import {
-  IOnchurchLedgerRepository,
-  ONCHURCH_LEDGER_REPOSITORY,
-} from '@/onchurch/master/domain/repository/onchurch-ledger.repository.interface';
+import { IOnchurchLedgerRepository, ONCHURCH_LEDGER_REPOSITORY } from '@/onchurch/master/domain/repository/onchurch-ledger.repository.interface';
 
 // 구독료: 1달 1만원, 1년(12달) 10만원. 개월이 온전히 차지 않는 잔여일은 금액으로 치지 않는다.
 const MONTHLY_PRICE = 10_000;
@@ -107,12 +101,7 @@ export class OnchurchUpdateChurchPaidUntilUseCase {
   }
 
   // 연장분을 구독 수입으로 가계부에 남긴다. 기록 실패가 만료일 변경을 되돌리지는 않는다.
-  private async recordSubscriptionIncome(params: {
-    masterUserId: number;
-    churchId: number;
-    from: Date;
-    to: Date;
-  }): Promise<void> {
+  private async recordSubscriptionIncome(params: { masterUserId: number; churchId: number; from: Date; to: Date }): Promise<void> {
     const months = wholeMonthsBetween(params.from, params.to);
     const amount = priceForMonths(months);
     if (amount <= 0) return;

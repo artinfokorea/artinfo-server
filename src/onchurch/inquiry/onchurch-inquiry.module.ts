@@ -3,10 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { OnchurchInquiry } from '@/onchurch/inquiry/domain/entity/onchurch-inquiry.entity';
 import { ONCHURCH_INQUIRY_REPOSITORY } from '@/onchurch/inquiry/domain/repository/onchurch-inquiry.repository.interface';
 import { OnchurchInquiryRepository } from '@/onchurch/inquiry/infrastructure/repository/onchurch-inquiry.repository';
-import {
-  OnchurchCreateMyInquiryUseCase,
-  OnchurchListMyInquiriesUseCase,
-} from '@/onchurch/inquiry/application/usecase/onchurch-inquiry.usecase';
+import { OnchurchCreateMyInquiryUseCase, OnchurchListMyInquiriesUseCase } from '@/onchurch/inquiry/application/usecase/onchurch-inquiry.usecase';
 import { OnchurchInquiryController } from '@/onchurch/inquiry/presentation/controller/onchurch-inquiry.controller';
 import { OnchurchUserModule } from '@/onchurch/user/onchurch-user.module';
 import { AwsSesService } from '@/aws/ses/aws-ses.service';

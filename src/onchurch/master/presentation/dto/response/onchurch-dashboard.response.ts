@@ -68,20 +68,10 @@ export class OnchurchDashboardResponse {
 
   constructor(result: OnchurchDashboardResult) {
     this.month = result.month;
-    this.overall = new OnchurchDashboardOverallResponse(
-      result.overall.paidChurchTotal,
-      result.overall.totalIncome,
-      result.overall.totalExpense,
-    );
+    this.overall = new OnchurchDashboardOverallResponse(result.overall.paidChurchTotal, result.overall.totalIncome, result.overall.totalExpense);
     this.ledger = new OnchurchDashboardLedgerResponse(result.ledger.totalIncome, result.ledger.totalExpense);
-    this.funnel = new OnchurchDashboardFunnelResponse(
-      result.funnel.signups,
-      result.funnel.createdChurch,
-      result.funnel.paid,
-    );
-    this.paidChurchInflow = result.paidChurchInflow.map((d) => new OnchurchDashboardInflowDayResponse(d.date, d.count));
-    this.monthlyPaidChurches = result.monthlyPaidChurches.map(
-      (m) => new OnchurchDashboardMonthlyPaidResponse(m.month, m.count),
-    );
+    this.funnel = new OnchurchDashboardFunnelResponse(result.funnel.signups, result.funnel.createdChurch, result.funnel.paid);
+    this.paidChurchInflow = result.paidChurchInflow.map(d => new OnchurchDashboardInflowDayResponse(d.date, d.count));
+    this.monthlyPaidChurches = result.monthlyPaidChurches.map(m => new OnchurchDashboardMonthlyPaidResponse(m.month, m.count));
   }
 }

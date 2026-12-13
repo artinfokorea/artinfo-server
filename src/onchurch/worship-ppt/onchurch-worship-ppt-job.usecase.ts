@@ -228,7 +228,7 @@ export class OnchurchWorshipPptJobUseCase {
 
   private async build(job: WorshipPptJobRow): Promise<WorshipPptJobFile[]> {
     if (!job.bulletinKey) throw new UserFacingError('주보 파일이 없어요. 다시 올려 주세요.');
-    const church = await this.managerResolver.resolveManagedChurch(job.userId);
+    const church = await this.managerResolver.resolveManagedChurch(job.userId, 'ppt');
     if (!church || church.id !== job.churchId) throw new UserFacingError('교회 관리자만 사용할 수 있어요.');
     const owner = await this.userRepository.findOneOrThrowById(church.ownerId);
 

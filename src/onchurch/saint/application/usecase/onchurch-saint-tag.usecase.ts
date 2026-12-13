@@ -1,16 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import {
-  ONCHURCH_SAINT_TAG_REPOSITORY,
-  IOnchurchSaintTagRepository,
-} from '@/onchurch/saint/domain/repository/onchurch-saint-tag.repository.interface';
+import { ONCHURCH_SAINT_TAG_REPOSITORY, IOnchurchSaintTagRepository } from '@/onchurch/saint/domain/repository/onchurch-saint-tag.repository.interface';
 import {
   ONCHURCH_SAINT_TAG_LINK_REPOSITORY,
   IOnchurchSaintTagLinkRepository,
 } from '@/onchurch/saint/domain/repository/onchurch-saint-tag-link.repository.interface';
-import {
-  ONCHURCH_SAINT_REPOSITORY,
-  IOnchurchSaintRepository,
-} from '@/onchurch/saint/domain/repository/onchurch-saint.repository.interface';
+import { ONCHURCH_SAINT_REPOSITORY, IOnchurchSaintRepository } from '@/onchurch/saint/domain/repository/onchurch-saint.repository.interface';
 import { OnchurchChurchManagerResolver } from '@/onchurch/church/application/service/onchurch-church-manager.resolver';
 import { OnchurchSaintTag } from '@/onchurch/saint/domain/entity/onchurch-saint-tag.entity';
 import {
@@ -30,7 +24,7 @@ export class OnchurchListMySaintTagsUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number): Promise<OnchurchSaintTag[]> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'saints');
     if (!church) return [];
     const total = await this.repo.countAllIncludingDeleted(church.id);
     if (total === 0) {
@@ -47,7 +41,7 @@ export class OnchurchCreateMySaintTagUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, name: string): Promise<OnchurchSaintTag> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'saints');
     if (!church) throw new OnchurchSaintChurchNotConfigured();
     const existing = await this.repo.findByName(church.id, name);
     if (existing) throw new OnchurchSaintTagDuplicated();
@@ -65,7 +59,7 @@ export class OnchurchDeleteMySaintTagUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, id: number): Promise<void> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'saints');
     if (!church) throw new OnchurchSaintChurchNotConfigured();
     const owned = await this.repo.findOwnedById(church.id, id);
     if (!owned) throw new OnchurchSaintTagNotFound();
@@ -84,13 +78,17 @@ export class OnchurchSetMySaintTagsUseCase {
     private readonly managerResolver: OnchurchChurchManagerResolver,
   ) {}
   async execute(userId: number, saintId: number, tagIds: number[]): Promise<void> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'saints');
     if (!church) throw new OnchurchSaintChurchNotConfigured();
     const owned = await this.saintRepo.findOwnedById(church.id, saintId);
     if (!owned) throw new OnchurchSaintNotFound();
     // 우리 교회 태그만 허용(존재하는 것만 반영).
     const uniqueIds = Array.from(new Set(tagIds));
     const validTags = await this.tagRepo.findByIds(church.id, uniqueIds);
-    await this.linkRepo.replaceForSaint(church.id, saintId, validTags.map((t) => t.id));
+    await this.linkRepo.replaceForSaint(
+      church.id,
+      saintId,
+      validTags.map(t => t.id),
+    );
   }
 }

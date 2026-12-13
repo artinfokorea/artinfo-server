@@ -1,10 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
-import {
-  IOnchurchSaintRepository,
-  OnchurchSaintWriteParams,
-} from '@/onchurch/saint/domain/repository/onchurch-saint.repository.interface';
+import { IOnchurchSaintRepository, OnchurchSaintWriteParams } from '@/onchurch/saint/domain/repository/onchurch-saint.repository.interface';
 import { OnchurchSaint } from '@/onchurch/saint/domain/entity/onchurch-saint.entity';
 import { OnchurchSaintNotFound } from '@/onchurch/saint/domain/exception/onchurch-saint.exception';
 

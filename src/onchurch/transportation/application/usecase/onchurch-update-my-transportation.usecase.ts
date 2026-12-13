@@ -21,7 +21,7 @@ export class OnchurchUpdateMyTransportationUseCase {
   ) {}
 
   async execute(userId: number, id: number, command: OnchurchTransportationWriteCommand): Promise<OnchurchTransportation> {
-    const church = await this.managerResolver.resolveManagedChurch(userId);
+    const church = await this.managerResolver.resolveManagedChurch(userId, 'site');
     if (!church) throw new OnchurchTransportationChurchNotConfigured();
     const owned = await this.repo.findOwnedById(church.id, id);
     if (!owned) throw new OnchurchTransportationNotFound();

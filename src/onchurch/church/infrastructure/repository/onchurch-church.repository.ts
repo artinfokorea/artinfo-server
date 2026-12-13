@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
-import { IOnchurchChurchRepository, OnchurchChurchSearchRow, OnchurchChurchUpsertParams } from '@/onchurch/church/domain/repository/onchurch-church.repository.interface';
+import {
+  IOnchurchChurchRepository,
+  OnchurchChurchSearchRow,
+  OnchurchChurchUpsertParams,
+} from '@/onchurch/church/domain/repository/onchurch-church.repository.interface';
 import { OnchurchChurch } from '@/onchurch/church/domain/entity/onchurch-church.entity';
 import type { OnchurchSiteDesign } from '@/onchurch/church/application/service/onchurch-site-design';
 import { OnchurchUser } from '@/onchurch/user/domain/entity/onchurch-user.entity';
@@ -40,7 +44,7 @@ export class OnchurchChurchRepository implements IOnchurchChurchRepository {
 
   async searchPublishedByName(keyword: string, limit: number): Promise<OnchurchChurchSearchRow[]> {
     // 검색어의 %, _ 가 와일드카드로 먹지 않도록 이스케이프한다.
-    const escaped = keyword.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+    const escaped = keyword.replace(/[\\%_]/g, ch => `\\${ch}`);
     const { entities, raw } = await this.churchRepository
       .createQueryBuilder('church')
       .leftJoin(OnchurchPastor, 'pastor', 'pastor.church_id = church.id AND pastor.deleted_at IS NULL')
@@ -87,8 +91,7 @@ export class OnchurchChurchRepository implements IOnchurchChurchRepository {
 
     if (existing) {
       // 라이브가 꺼짐→켜짐으로 바뀔 때만 시작 시각을 갱신한다(다른 항목 저장 시 리셋 방지).
-      const liveStartedAt =
-        params.isLive && !existing.isLive ? new Date() : params.isLive ? existing.liveStartedAt : null;
+      const liveStartedAt = params.isLive && !existing.isLive ? new Date() : params.isLive ? existing.liveStartedAt : null;
       Object.assign(existing, {
         slug: params.slug,
         name: params.name,

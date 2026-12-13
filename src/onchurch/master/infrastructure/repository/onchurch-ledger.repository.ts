@@ -1,10 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import {
-  IOnchurchLedgerRepository,
-  OnchurchLedgerSummary,
-} from '@/onchurch/master/domain/repository/onchurch-ledger.repository.interface';
+import { IOnchurchLedgerRepository, OnchurchLedgerSummary } from '@/onchurch/master/domain/repository/onchurch-ledger.repository.interface';
 import { OnchurchLedgerEntry, OnchurchLedgerType } from '@/onchurch/master/domain/entity/onchurch-ledger-entry.entity';
 import { PagingItems } from '@/common/type/type';
 
@@ -32,10 +29,7 @@ export class OnchurchLedgerRepository implements IOnchurchLedgerRepository {
   }
 
   async findPage(params: { month: string | null; page: number; size: number }): Promise<PagingItems<OnchurchLedgerEntry>> {
-    const qb = this.ledgerRepository
-      .createQueryBuilder('entry')
-      .orderBy('entry.entry_date', 'DESC')
-      .addOrderBy('entry.id', 'DESC');
+    const qb = this.ledgerRepository.createQueryBuilder('entry').orderBy('entry.entry_date', 'DESC').addOrderBy('entry.id', 'DESC');
 
     if (params.month) {
       qb.andWhere("to_char(entry.entry_date, 'YYYY-MM') = :month", { month: params.month });
@@ -50,11 +44,7 @@ export class OnchurchLedgerRepository implements IOnchurchLedgerRepository {
   }
 
   async summary(params: { month: string | null }): Promise<OnchurchLedgerSummary> {
-    const qb = this.ledgerRepository
-      .createQueryBuilder('entry')
-      .select('entry.type', 'type')
-      .addSelect('SUM(entry.amount)', 'sum')
-      .groupBy('entry.type');
+    const qb = this.ledgerRepository.createQueryBuilder('entry').select('entry.type', 'type').addSelect('SUM(entry.amount)', 'sum').groupBy('entry.type');
 
     if (params.month) {
       qb.andWhere("to_char(entry.entry_date, 'YYYY-MM') = :month", { month: params.month });

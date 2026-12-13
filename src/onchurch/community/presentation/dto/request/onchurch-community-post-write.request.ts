@@ -39,7 +39,7 @@ export class OnchurchCommunityPostWriteRequest {
       category: (this.category ?? '').trim() || null,
       title: this.title.trim(),
       content: this.content ?? null,
-      photoUrls: Array.isArray(this.photoUrls) ? this.photoUrls.filter((u) => typeof u === 'string' && u.trim()) : [],
+      photoUrls: Array.isArray(this.photoUrls) ? this.photoUrls.filter(u => typeof u === 'string' && u.trim()) : [],
       photoRatio: this.photoRatio === '4:5' ? '4:5' : '1:1',
       videoUrl: (this.videoUrl ?? '').trim() || null,
     });

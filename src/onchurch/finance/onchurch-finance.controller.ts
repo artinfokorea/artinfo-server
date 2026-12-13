@@ -94,30 +94,9 @@ class FinanceOpeningBalanceResponse {
   @ApiProperty() openingBalance: number;
 }
 
-class FinanceAccessResponse {
-  @ApiProperty({ description: '재정 장부를 볼 수 있는지' }) canView: boolean;
-  @ApiProperty({ description: '교회 대표인지(볼 사람을 정할 수 있음)' }) isOwner: boolean;
-  @ApiProperty({ type: [Number], description: '대표가 지정한 사람(대표에게만 채워 준다)' }) viewerIds: number[];
-}
-
-class FinanceViewersRequest {
-  @ApiProperty({ type: [Number] }) userIds: number[];
-}
-
 @RestApiController('/onchurch/finance', 'Onchurch Finance')
 export class OnchurchFinanceController {
   constructor(private readonly useCase: OnchurchFinanceUseCase) {}
-
-  @Header('Cache-Control', 'private, no-store')
-  @RestApiGet(FinanceAccessResponse, { path: '/me/access', description: '재정 장부를 볼 수 있는지·지정된 사람', auth: [USER_TYPE.CLIENT] })
-  async access(@AuthSignature() s: UserSignature) {
-    return this.useCase.access(s.id);
-  }
-
-  @RestApiPut(FinanceAccessResponse, { path: '/me/viewers', description: '재정 장부를 볼 사람 정하기(교회 대표만)', auth: [USER_TYPE.CLIENT] })
-  async setViewers(@AuthSignature() s: UserSignature, @Body() body: FinanceViewersRequest) {
-    return this.useCase.setViewers(s.id, body?.userIds);
-  }
 
   @Header('Cache-Control', 'private, no-store')
   @RestApiGet(FinanceLedgerResponse, { path: '/me/ledger', description: '한 달 장부(이월 잔액·내역·항목)', auth: [USER_TYPE.CLIENT] })

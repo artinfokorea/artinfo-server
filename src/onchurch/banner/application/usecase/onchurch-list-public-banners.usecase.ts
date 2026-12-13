@@ -2,8 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ONCHURCH_BANNER_REPOSITORY, IOnchurchBannerRepository } from '@/onchurch/banner/domain/repository/onchurch-banner.repository.interface';
 import { ONCHURCH_CHURCH_REPOSITORY, IOnchurchChurchRepository } from '@/onchurch/church/domain/repository/onchurch-church.repository.interface';
 
-const DEFAULT_BANNER_IMAGE_URL =
-  'https://artinfo.s3.ap-northeast-2.amazonaws.com/prod/upload/4637/images/20260703/original/l4lj_M38dun.1783117768493.webp';
+const DEFAULT_BANNER_IMAGE_URL = 'https://artinfo.s3.ap-northeast-2.amazonaws.com/prod/upload/4637/images/20260703/original/l4lj_M38dun.1783117768493.webp';
 
 export interface PublicBannerView {
   id: number | null;
