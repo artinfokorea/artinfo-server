@@ -8,6 +8,15 @@ export type WorshipPptJobStatus = 'pending' | 'processing' | 'done' | 'failed';
 /** deckRev/pptxRev: 웹에서 저장한 횟수와 .pptx 가 따라잡은 횟수. 다르면 .pptx 를 다시 만들어야 한다. */
 export type WorshipPptJobFile = { name: string; key: string; slides: number; deckKey?: string; deckRev?: number; pptxRev?: number };
 
+export type WorshipPptFailureRow = {
+  jobId: number;
+  churchId: number;
+  churchName: string | null;
+  bulletinName: string;
+  error: string | null;
+  createdAt: Date;
+};
+
 export type WorshipPptJobRow = {
   id: number;
   churchId: number;
@@ -112,6 +121,19 @@ export class OnchurchWorshipPptJobRepository implements OnModuleInit {
       `UPDATE onchurch_worship_ppt_jobs SET files = jsonb_set(files, ARRAY[$2::text], (files->$2::int) || $3::jsonb), updated_at = now()
        WHERE id = $1 AND jsonb_array_length(files) > $2::int`,
       [id, index, JSON.stringify(patch)],
+    );
+  }
+
+  /** 마스터 현황: 최근에 만들지 못한 작업(교회가 지운 작업은 빠진다) */
+  async listRecentFailed(limit: number): Promise<WorshipPptFailureRow[]> {
+    return this.dataSource.query(
+      `SELECT job.id AS "jobId", job.church_id AS "churchId", church.name AS "churchName", job.bulletin_name AS "bulletinName",
+         job.error, job.created_at AS "createdAt"
+       FROM onchurch_worship_ppt_jobs job
+       LEFT JOIN onchurch_churches church ON church.id = job.church_id
+       WHERE job.status = 'failed'
+       ORDER BY job.created_at DESC LIMIT $1`,
+      [limit],
     );
   }
 

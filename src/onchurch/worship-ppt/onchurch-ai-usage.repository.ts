@@ -7,13 +7,13 @@ const MONTH_USAGE_QUERY = `
     AND created_at >= (date_trunc('month', statement_timestamp() AT TIME ZONE 'Asia/Seoul') AT TIME ZONE 'Asia/Seoul')
     AND created_at < ((date_trunc('month', statement_timestamp() AT TIME ZONE 'Asia/Seoul') + interval '1 month') AT TIME ZONE 'Asia/Seoul')`;
 
-// 만든 횟수('worship-ppt')와 주보 분석 횟수('worship-order')를 교회별로 센다. 이번 달은 한국 시간 기준.
+// 주보 올린 횟수('worship-order'), 만든 PPT 파일 수('worship-ppt'), 만들지 못한 횟수('worship-ppt-failed')를 교회별로 센다. 이번 달은 한국 시간 기준.
 const WORSHIP_PPT_SUMMARY_QUERY = `
   WITH usage AS (
     SELECT church_id, kind, created_at,
       created_at >= (date_trunc('month', statement_timestamp() AT TIME ZONE 'Asia/Seoul') AT TIME ZONE 'Asia/Seoul') AS this_month
     FROM onchurch_ai_usages
-    WHERE kind IN ('worship-ppt', 'worship-order')
+    WHERE kind IN ('worship-ppt', 'worship-order', 'worship-ppt-failed')
   )
   SELECT usage.church_id AS "churchId",
     church.name AS "churchName",
@@ -23,6 +23,8 @@ const WORSHIP_PPT_SUMMARY_QUERY = `
     (count(*) FILTER (WHERE kind = 'worship-ppt'))::int AS "createdTotal",
     (count(*) FILTER (WHERE kind = 'worship-order' AND this_month))::int AS "analyzedThisMonth",
     (count(*) FILTER (WHERE kind = 'worship-order'))::int AS "analyzedTotal",
+    (count(*) FILTER (WHERE kind = 'worship-ppt-failed' AND this_month))::int AS "failedThisMonth",
+    (count(*) FILTER (WHERE kind = 'worship-ppt-failed'))::int AS "failedTotal",
     max(usage.created_at) AS "lastUsedAt"
   FROM usage
   LEFT JOIN onchurch_churches church ON church.id = usage.church_id
@@ -40,6 +42,8 @@ export type WorshipPptUsageRow = {
   createdTotal: number;
   analyzedThisMonth: number;
   analyzedTotal: number;
+  failedThisMonth: number;
+  failedTotal: number;
   lastUsedAt: Date;
 };
 

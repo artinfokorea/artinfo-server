@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { WorshipPptUsageRow } from '@/onchurch/worship-ppt/onchurch-ai-usage.repository';
+import { WorshipPptFailureRow } from '@/onchurch/worship-ppt/onchurch-worship-ppt-job.repository';
 import { WorshipOrderExtraction } from '@/onchurch/worship-ppt/worship-order';
 
 export class OnchurchWorshipOrderFileRequest {
@@ -43,17 +44,30 @@ export class OnchurchWorshipPptChurchUsageDto {
   @ApiProperty({ type: String, nullable: true, description: '교회 이름. 지워진 교회면 null' }) churchName: string | null;
   @ApiProperty({ type: String, nullable: true }) slug: string | null;
   @ApiProperty({ description: '소유자가 테스트 계정인지 여부' }) isTest: boolean;
-  @ApiProperty({ description: '이번 달(한국 시간) PPT 를 만든 횟수' }) createdThisMonth: number;
-  @ApiProperty({ description: 'PPT 를 만든 전체 횟수' }) createdTotal: number;
-  @ApiProperty({ description: '이번 달(한국 시간) 주보 분석 횟수' }) analyzedThisMonth: number;
-  @ApiProperty({ description: '주보 분석 전체 횟수' }) analyzedTotal: number;
+  @ApiProperty({ description: '이번 달(한국 시간) 만든 PPT 파일 수' }) createdThisMonth: number;
+  @ApiProperty({ description: '만든 PPT 파일 전체 수' }) createdTotal: number;
+  @ApiProperty({ description: '이번 달(한국 시간) 주보를 올린 횟수(월 한도 차감)' }) analyzedThisMonth: number;
+  @ApiProperty({ description: '주보를 올린 전체 횟수' }) analyzedTotal: number;
+  @ApiProperty({ description: '이번 달(한국 시간) PPT 를 만들지 못한 횟수' }) failedThisMonth: number;
+  @ApiProperty({ description: 'PPT 를 만들지 못한 전체 횟수' }) failedTotal: number;
   @ApiProperty({ type: Date, description: '마지막 사용 시각' }) lastUsedAt: Date;
+}
+
+export class OnchurchWorshipPptFailureDto {
+  @ApiProperty() jobId: number;
+  @ApiProperty() churchId: number;
+  @ApiProperty({ type: String, nullable: true }) churchName: string | null;
+  @ApiProperty() bulletinName: string;
+  @ApiProperty({ type: String, nullable: true, description: '교회에 보여 준 실패 이유' }) error: string | null;
+  @ApiProperty({ type: Date }) createdAt: Date;
 }
 
 export class OnchurchWorshipPptChurchUsageListResponse {
   @ApiProperty({ type: [OnchurchWorshipPptChurchUsageDto] }) items: OnchurchWorshipPptChurchUsageDto[];
+  @ApiProperty({ type: [OnchurchWorshipPptFailureDto], description: '최근 만들지 못한 작업' }) failures: OnchurchWorshipPptFailureDto[];
 
-  constructor(items: WorshipPptUsageRow[]) {
-    this.items = items;
+  constructor(r: { items: WorshipPptUsageRow[]; failures: WorshipPptFailureRow[] }) {
+    this.items = r.items;
+    this.failures = r.failures;
   }
 }

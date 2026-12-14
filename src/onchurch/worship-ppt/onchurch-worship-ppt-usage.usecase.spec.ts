@@ -17,15 +17,20 @@ const ROW = {
   createdTotal: 3,
   analyzedThisMonth: 4,
   analyzedTotal: 7,
+  failedThisMonth: 1,
+  failedTotal: 1,
   lastUsedAt: new Date('2026-12-01T09:00:00Z'),
 };
+
+const FAILURE = { jobId: 9, churchId: 5, churchName: '참빛교회', bulletinName: '주보.pdf', error: '실패', createdAt: new Date('2026-12-01T09:00:00Z') };
 
 function build(opts: { church?: { id: number } | null; role?: string } = {}) {
   const church = opts.church === undefined ? { id: 5 } : opts.church;
   const managerResolver = { resolveManagedChurch: jest.fn().mockResolvedValue(church) };
   const userRepository = { findOneOrThrowById: jest.fn().mockResolvedValue({ id: 1, role: opts.role ?? 'master' }) };
   const usage = { record: jest.fn().mockResolvedValue(undefined), summarizeWorshipPpt: jest.fn().mockResolvedValue([ROW]) };
-  const useCase = new OnchurchWorshipPptUsageUseCase(userRepository as any, managerResolver as any, usage as any);
+  const jobs = { listRecentFailed: jest.fn().mockResolvedValue([FAILURE]) };
+  const useCase = new OnchurchWorshipPptUsageUseCase(userRepository as any, managerResolver as any, usage as any, jobs as any);
   return { useCase, usage };
 }
 
@@ -43,8 +48,8 @@ describe('OnchurchWorshipPptUsageUseCase', () => {
     expect(usage.record).not.toHaveBeenCalled();
   });
 
-  it('마스터에게 교회별 현황을 준다', async () => {
-    await expect(build().useCase.summarize(1)).resolves.toEqual([ROW]);
+  it('마스터에게 교회별 현황과 최근 실패를 준다', async () => {
+    await expect(build().useCase.summarize(1)).resolves.toEqual({ items: [ROW], failures: [FAILURE] });
   });
 
   it('마스터가 아니면 403 이고 조회하지 않는다', async () => {

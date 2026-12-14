@@ -221,6 +221,12 @@ export class OnchurchWorshipPptJobUseCase {
       const message = e instanceof UserFacingError ? e.message : 'PPT를 만들지 못했어요. 잠시 후 다시 올려 주세요.';
       this.logger.error(`예배 PPT 만들기 실패(job=${job.id}): ${(e as Error).message}`);
       await this.jobs.update(job.id, { status: 'failed', error: message, bulletinKey: null });
+      // 작업은 교회가 지울 수 있어서, 마스터 현황용으로 실패 횟수를 따로 남긴다.
+      try {
+        await this.usage.record(job.churchId, job.userId, 'worship-ppt-failed');
+      } catch {
+        // 기록 실패가 작업 결과를 바꾸지 않게 한다.
+      }
     }
     // 주보 원본은 PPT 를 만든 뒤 바로 지운다.
     if (job.bulletinKey) await this.s3.deleteKeys([job.bulletinKey]);
