@@ -171,7 +171,7 @@ describe('SiteExtractor', () => {
       SITE[`http://long.church.kr/sermon/view.php?id=${n}`] = `<html><body><p>본문 ${n}</p></body></html>`;
     }
     SITE['http://long.church.kr/'] = `<html><body><a href="/sermon/list.php">설교</a></body></html>`;
-    const { extractor } = setup((system, user) => {
+    const { extractor, gpt } = setup((system, user) => {
       if (system === PLAN_PROMPT) return { infoLinks: [], boards: [{ link: 1, type: 'sermon', name: '설교' }] };
       if (system === LIST_PROMPT) return { posts: [{ link: 1, date: null }], nextPageLink: user.includes('다음') ? 2 : null };
       return null;
@@ -183,6 +183,8 @@ describe('SiteExtractor', () => {
     });
 
     expect(r.posts.map(p => p.title)).toEqual(['설교 1', '설교 2', '설교 3', '설교 4', '설교 5']);
+    // 목록 AI 는 첫 쪽만: 2~5쪽은 첫 쪽에서 배운 글 주소 모양(view.php?id=n)과 쪽 주소 규칙(page=n)으로 읽는다
+    expect(gpt.json.mock.calls.filter(([system]) => system === LIST_PROMPT)).toHaveLength(1);
     expect(messages).toContain('설교 게시판 (1/1) 글 목록 확인 중 · 5쪽 · 지금까지 4개');
     expect(messages).toContain('글 5개를 찾았어요 · 읽는 중 0/5 · 1분 안에 끝나요');
     expect(messages).toContain('설교 글 읽는 중 · 5/5 · 1분 안에 끝나요');

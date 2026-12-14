@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { FetchedPage, SiteFetcher } from '@/onchurch/site-import/site-fetcher';
 import { Eta } from '@/onchurch/site-import/site-eta';
+import { BoardEntry, entriesByShape, linkShape, pageUrlTemplate } from '@/onchurch/site-import/site-board';
 import { looksScriptRendered, RenderSession, SiteRenderer } from '@/onchurch/site-import/site-renderer';
 import { INFO_PROMPT, LIST_PROMPT, PLAN_PROMPT, SiteImportGptService } from '@/onchurch/site-import/site-import-gpt.service';
 import {
@@ -104,7 +105,7 @@ export class SiteExtractor {
     if (!info) warnings.push('교회 기본 정보를 읽지 못했어요.');
 
     // 1) 게시판마다 글 목록을 끝까지 읽어 글 수를 먼저 안다 → 남은 시간을 어림할 수 있다.
-    const listed: { board: (typeof boards)[number]; entries: { url: string; title: string; date: string | null }[] }[] = [];
+    const listed: { board: (typeof boards)[number]; entries: BoardEntry[] }[] = [];
     let found = 0;
     for (const [i, board] of boards.slice(0, MAX_BOARDS).entries()) {
       const label = `${board.name} 게시판 (${i + 1}/${Math.min(boards.length, MAX_BOARDS)})`;
@@ -241,7 +242,11 @@ export class SiteExtractor {
     };
   }
 
-  /** 게시판 목록을 다음 쪽으로 넘기며 끝까지 읽어 글 링크(제목·날짜)를 모은다. 최대 limit 개. */
+  /**
+   * 게시판 목록을 다음 쪽으로 넘기며 끝까지 읽어 글 링크(제목·날짜)를 모은다. 최대 limit 개.
+   * AI 는 첫 쪽(그리고 규칙으로 글을 못 찾은 쪽)에만 쓴다. 첫 쪽에서 AI 가 고른 글 주소의 모양과
+   * 다음 쪽 주소 규칙을 배워, 나머지 쪽은 같은 모양의 링크만 모은다 — 글이 많아도 AI 비용이 늘지 않는다.
+   */
   private async listBoard(
     url: string,
     name: string,
@@ -250,29 +255,50 @@ export class SiteExtractor {
     load: Loader,
     limit: number,
     onPage: (page: number, count: number) => Promise<void>,
-  ): Promise<{ url: string; title: string; date: string | null }[]> {
-    const out: { url: string; title: string; date: string | null }[] = [];
+  ): Promise<BoardEntry[]> {
+    const out: BoardEntry[] = [];
     const visited = new Set<string>();
+    const shapes = new Set<string>();
+    let template: ((n: number) => string) | null = null;
     let next: string | null = url;
-    for (let i = 0; i < MAX_LIST_PAGES && next && out.length < limit && !visited.has(next); i++) {
+    const fresh = (e: BoardEntry) => !notPosts.has(e.url) && !visited.has(e.url) && !out.some(x => x.url === e.url);
+
+    for (let page = 1; page <= MAX_LIST_PAGES && next && out.length < limit && !visited.has(next); page++) {
       visited.add(next);
-      await onPage(i + 1, out.length);
+      await onPage(page, out.length);
       const fetched = await load(next);
       if (!fetched) break;
-      const links = extractLinks(fetched.html, fetched.url).slice(0, 300);
-      const r = await this.gpt.json(
-        LIST_PROMPT,
-        `게시판: ${name} (${TYPE_LABEL[type]})\n\n화면 글:\n${pageText(fetched.html).slice(0, 4000)}\n\n링크 목록:\n${numbered(links)}`,
-      );
-      if (!r) break;
-      for (const p of Array.isArray(r['posts']) ? r['posts'] : []) {
-        const o = (p ?? {}) as Record<string, unknown>;
-        const link = pick(links, o['link']);
-        if (!link || notPosts.has(link.url) || visited.has(link.url) || out.some(x => x.url === link.url)) continue;
-        out.push({ url: link.url, title: str(o['title'], 200) ?? link.text, date: normalizeDate(o['date']) });
+
+      // 1) 배운 규칙으로 읽기(AI 없음)
+      const entries = template && shapes.size > 0 ? entriesByShape(fetched.html, fetched.url, shapes).filter(fresh) : [];
+      let aiNext: string | null = null;
+      // 2) 첫 쪽이거나 규칙으로 못 찾았으면 AI 에 묻고 규칙을 (다시) 배운다
+      if (entries.length === 0) {
+        const links = extractLinks(fetched.html, fetched.url).slice(0, 300);
+        const r = await this.gpt.json(
+          LIST_PROMPT,
+          `게시판: ${name} (${TYPE_LABEL[type]})\n\n화면 글:\n${pageText(fetched.html).slice(0, 4000)}\n\n링크 목록:\n${numbered(links)}`,
+        );
+        if (!r) break;
+        for (const p of Array.isArray(r['posts']) ? r['posts'] : []) {
+          const o = (p ?? {}) as Record<string, unknown>;
+          const link = pick(links, o['link']);
+          if (!link) continue;
+          const entry = { url: link.url, title: str(o['title'], 200) ?? link.text, date: normalizeDate(o['date']) };
+          if (!fresh(entry) || entries.some(x => x.url === entry.url)) continue;
+          entries.push(entry);
+          const shape = linkShape(link.url);
+          if (shape) shapes.add(shape);
+        }
+        aiNext = pick(links, r['nextPageLink'])?.url ?? null;
+        if (!template && aiNext) template = pageUrlTemplate(aiNext, page + 1);
+      }
+      if (entries.length === 0) break;
+      for (const e of entries) {
+        out.push(e);
         if (out.length >= limit) break;
       }
-      next = pick(links, r['nextPageLink'])?.url ?? null;
+      next = template ? template(page + 1) : aiNext;
     }
     return out;
   }
