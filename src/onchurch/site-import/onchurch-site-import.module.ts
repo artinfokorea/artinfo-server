@@ -7,12 +7,13 @@ import { OnchurchSiteImportProcessor } from '@/onchurch/site-import/onchurch-sit
 import { ONCHURCH_SITE_IMPORT_QUEUE, OnchurchSiteImportUseCase } from '@/onchurch/site-import/onchurch-site-import.usecase';
 import { SiteExtractor } from '@/onchurch/site-import/site-extractor';
 import { SiteFetcher } from '@/onchurch/site-import/site-fetcher';
+import { SiteRenderer } from '@/onchurch/site-import/site-renderer';
 import { SiteImportGptService } from '@/onchurch/site-import/site-import-gpt.service';
 import { SiteImportRepository } from '@/onchurch/site-import/site-import.repository';
 
 @Module({
   imports: [OnchurchChurchModule, OnchurchImportModule, BullModule.registerQueue({ name: ONCHURCH_SITE_IMPORT_QUEUE })],
   controllers: [OnchurchSiteImportController],
-  providers: [OnchurchSiteImportUseCase, OnchurchSiteImportProcessor, SiteImportRepository, SiteExtractor, SiteFetcher, SiteImportGptService],
+  providers: [OnchurchSiteImportUseCase, OnchurchSiteImportProcessor, SiteImportRepository, SiteExtractor, SiteFetcher, SiteRenderer, SiteImportGptService],
 })
 export class OnchurchSiteImportModule {}

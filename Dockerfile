@@ -1,8 +1,9 @@
 FROM node:18
 
-# Poppler, GraphicsMagick 설치 (PDF 변환용)
+# Poppler, GraphicsMagick 설치 (PDF 변환용), Chromium (홈페이지 가져오기 — JS 로 그리는 사이트 읽기)
 RUN apt-get update && apt-get install -y \
     poppler-utils \
+    chromium \
     graphicsmagick \
     ghostscript \
     fonts-nanum \
@@ -10,6 +11,8 @@ RUN apt-get update && apt-get install -y \
     fonts-nanum-extra \
     --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
+
+ENV SITE_IMPORT_CHROMIUM_PATH=/usr/bin/chromium
 
 WORKDIR /server/
 

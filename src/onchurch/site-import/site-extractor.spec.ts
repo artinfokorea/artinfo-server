@@ -13,11 +13,27 @@ const SITE: Record<string, string> = {
   'http://old.church.kr/photo/view.php?id=9': `<html><body>${MENU}<img src="/data/camp1.jpg"><img src="/data/camp2.jpg">${FOOT}</body></html>`,
 };
 
-function setup(gptAnswers?: (system: string, user: string) => Record<string, unknown> | null) {
-  const fetcher = { fetchPage: jest.fn((url: string) => Promise.resolve(SITE[url] ? { url, html: SITE[url] } : null)) };
+// JS 로 화면을 그리는 사이트: 바로 받으면 빈 껍데기, 크롬으로 그리면 SITE 와 같은 내용
+const SPA_SHELL = `<html><head><script src="/static/js/main.js"></script></head><body><div id="root"></div></body></html>`;
+
+function setup(gptAnswers?: ((system: string, user: string) => Record<string, unknown> | null) | null, opts: { chrome?: boolean } = {}) {
+  const fetcher = {
+    fetchPage: jest.fn((url: string) => {
+      if (url.includes('spa.church.kr')) return Promise.resolve({ url, html: SPA_SHELL });
+      return Promise.resolve(SITE[url] ? { url, html: SITE[url] } : null);
+    }),
+  };
+  const session = {
+    render: jest.fn((url: string) => {
+      const html = SITE[url.replace('spa.church.kr', 'old.church.kr')];
+      return Promise.resolve(html ? { url, html: html.replace(/old\.church\.kr/g, 'spa.church.kr') } : null);
+    }),
+    close: jest.fn(() => Promise.resolve()),
+  };
+  const renderer = { open: jest.fn(() => Promise.resolve(opts.chrome === false ? null : session)) };
   const gpt = {
     json: jest.fn((system: string, user: string) => {
-      if (gptAnswers) return Promise.resolve(gptAnswers(system, user));
+      if (gptAnswers !== undefined && gptAnswers !== null) return Promise.resolve(gptAnswers(system, user));
       if (system === PLAN_PROMPT) {
         return Promise.resolve({
           infoLinks: [1, 99],
@@ -50,7 +66,7 @@ function setup(gptAnswers?: (system: string, user: string) => Record<string, unk
       return Promise.resolve(null);
     }),
   };
-  return { extractor: new SiteExtractor(fetcher as never, gpt as never), fetcher, gpt };
+  return { extractor: new SiteExtractor(fetcher as never, gpt as never, renderer as never), fetcher, gpt, renderer, session };
 }
 
 describe('SiteExtractor', () => {
@@ -109,6 +125,41 @@ describe('SiteExtractor', () => {
       },
     ]);
     expect(r.warnings).toEqual([]);
+  });
+
+  it('보통 사이트는 크롬을 열지 않는다', async () => {
+    const { extractor, renderer } = setup();
+    await extractor.extract('http://old.church.kr/', noop);
+    expect(renderer.open).not.toHaveBeenCalled();
+  });
+
+  it('JS 로 그리는 사이트(SPA)는 크롬으로 그려 모든 페이지를 읽고, 끝나면 브라우저를 닫는다', async () => {
+    const { extractor, renderer, session } = setup();
+    const r = await extractor.extract('http://spa.church.kr/', noop);
+
+    expect(renderer.open).toHaveBeenCalledTimes(1);
+    expect(r.info.pastorName).toBe('홍길동');
+    expect(r.posts.map(p => [p.id, p.title, p.url])).toEqual([
+      ['s1', '사랑의 계명', 'http://spa.church.kr/sermon/view.php?id=2'],
+      ['s2', '믿음', 'http://spa.church.kr/sermon/view.php?id=1'],
+      ['g1', '수련회', 'http://spa.church.kr/photo/view.php?id=9'],
+    ]);
+    expect(r.posts[0].text).toBe('요한복음 13장');
+    expect(session.render).toHaveBeenCalledWith('http://spa.church.kr/sermon/view.php?id=2');
+    expect(session.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('SPA 인데 크롬을 쓸 수 없으면 메뉴를 못 찾았다고 실패', async () => {
+    const { extractor } = setup(undefined, { chrome: false });
+    await expect(extractor.extract('http://spa.church.kr/', noop)).rejects.toThrow(
+      '홈페이지 메뉴를 찾지 못했어요. 메뉴가 링크가 아닌 방식으로 만들어진 사이트일 수 있어요.',
+    );
+  });
+
+  it('SPA 를 읽다가 실패해도 브라우저는 닫는다', async () => {
+    const { extractor, session } = setup(() => null);
+    await expect(extractor.extract('http://spa.church.kr/', noop)).rejects.toThrow('홈페이지 구조를 읽지 못했어요. 잠시 후 다시 시도해 주세요.');
+    expect(session.close).toHaveBeenCalledTimes(1);
   });
 
   it('홈페이지가 안 열리면 알려 줄 문구로 실패', async () => {

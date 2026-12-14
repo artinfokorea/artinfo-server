@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { SiteFetcher } from '@/onchurch/site-import/site-fetcher';
+import { FetchedPage, SiteFetcher } from '@/onchurch/site-import/site-fetcher';
+import { looksScriptRendered, RenderSession, SiteRenderer } from '@/onchurch/site-import/site-renderer';
 import { INFO_PROMPT, LIST_PROMPT, PLAN_PROMPT, SiteImportGptService } from '@/onchurch/site-import/site-import-gpt.service';
 import {
   extractFrames,
@@ -29,6 +30,8 @@ const TYPE_LABEL: Record<SiteBoardType, string> = { sermon: '설교', notice: '�
 export class SiteExtractError extends Error {}
 
 type Page = { url: string; html: string; text: string; links: PageLink[] };
+/** 페이지를 읽는 방법. 보통 사이트는 HTML 을 바로 받고, JS 로 그리는 사이트는 크롬으로 그려서 읽는다. */
+type Loader = (url: string) => Promise<FetchedPage | null>;
 
 const numbered = (links: PageLink[]) => links.map((l, i) => `${i + 1}. ${l.text || '(글자 없음)'} | ${l.url}`).join('\n');
 const str = (v: unknown, max: number): string | null => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
@@ -45,12 +48,26 @@ export class SiteExtractor {
   constructor(
     private readonly fetcher: SiteFetcher,
     private readonly gpt: SiteImportGptService,
+    private readonly renderer: SiteRenderer,
   ) {}
 
   async extract(sourceUrl: string, progress: (message: string) => Promise<void>): Promise<SiteExtraction> {
+    let session: RenderSession | null = null;
+    try {
+      await progress('홈페이지 여는 중');
+      const opened = await this.openHome(sourceUrl, async () => {
+        await progress('화면을 그려서 읽는 중');
+        session = session ?? (await this.renderer.open());
+        return session;
+      });
+      return await this.extractFrom(sourceUrl, opened.home, opened.load, progress);
+    } finally {
+      await (session as RenderSession | null)?.close();
+    }
+  }
+
+  private async extractFrom(sourceUrl: string, home: Page, load: Loader, progress: (message: string) => Promise<void>): Promise<SiteExtraction> {
     const warnings: string[] = [];
-    await progress('홈페이지 여는 중');
-    const home = await this.openHome(sourceUrl);
     if (home.links.length === 0) throw new SiteExtractError('홈페이지 메뉴를 찾지 못했어요. 주소를 확인해 주세요.');
 
     await progress('메뉴 살펴보는 중');
@@ -76,7 +93,7 @@ export class SiteExtractor {
     const notPosts = new Set([home.url, sourceUrl, ...infoLinks.map(l => l.url), ...boards.map(b => b.url)]);
 
     await progress('교회 기본 정보 찾는 중');
-    const info = await this.readInfo(home, infoLinks);
+    const info = await this.readInfo(home, infoLinks, load);
     if (!info) warnings.push('교회 기본 정보를 읽지 못했어요.');
 
     const posts: ExtractedPost[] = [];
@@ -85,14 +102,14 @@ export class SiteExtractor {
     for (const [i, board] of boards.slice(0, MAX_BOARDS).entries()) {
       const label = `${board.name} 게시판 (${i + 1}/${Math.min(boards.length, MAX_BOARDS)})`;
       await progress(`${label} 글 목록 읽는 중`);
-      const entries = await this.listBoard(board.url, board.name, board.type, notPosts);
+      const entries = await this.listBoard(board.url, board.name, board.type, notPosts, load);
       if (entries.length === 0) {
         warnings.push(`${board.name} 게시판에서 글을 찾지 못했어요.`);
         continue;
       }
       const raws = await this.mapLimit(entries, FETCH_CONCURRENCY, async (entry, n) => {
         if (n % 5 === 0) await progress(`${label} 글 읽는 중 ${n + 1}/${entries.length}`);
-        const page = await this.fetcher.fetchPage(entry.url);
+        const page = await load(entry.url);
         if (!page) return null;
         return {
           entry,
@@ -134,31 +151,46 @@ export class SiteExtractor {
     };
   }
 
-  /** 홈 화면. 프레임으로 만든 옛 사이트면 링크가 가장 많은 프레임을 홈으로 본다. */
-  private async openHome(sourceUrl: string): Promise<Page> {
-    const fetched = await this.fetcher.fetchPage(sourceUrl);
-    if (!fetched) throw new SiteExtractError('홈페이지를 열 수 없어요. 주소가 맞는지, 지금 열리는지 확인해 주세요.');
-    let page = this.toPage(fetched.url, fetched.html);
-    if (page.links.length < 5) {
+  /**
+   * 홈 화면과 이후 페이지를 읽을 방법을 정한다.
+   * 프레임으로 만든 옛 사이트면 링크가 가장 많은 프레임을 홈으로 본다.
+   * HTML 에 내용이 없고 JS 로 그리는 사이트(SPA)면 크롬으로 그려서 읽고, 이후 페이지도 모두 그렇게 읽는다.
+   */
+  private async openHome(sourceUrl: string, openRenderer: () => Promise<RenderSession | null>): Promise<{ home: Page; load: Loader }> {
+    const fetch: Loader = url => this.fetcher.fetchPage(url);
+    const fetched = await fetch(sourceUrl);
+    let page = fetched ? this.toPage(fetched.url, fetched.html) : null;
+    if (fetched && page && page.links.length < 5) {
       for (const frameUrl of extractFrames(fetched.html, fetched.url).slice(0, 4)) {
-        const frame = await this.fetcher.fetchPage(frameUrl);
+        const frame = await fetch(frameUrl);
         if (!frame) continue;
         const framePage = this.toPage(frame.url, frame.html);
         if (framePage.links.length > page.links.length) page = framePage;
       }
     }
-    return page;
+    if (page && !looksScriptRendered(page.html, page.links.length)) return { home: page, load: fetch };
+
+    // 바로 받은 HTML 로는 못 읽는다(내용 없음·차단). 크롬으로 그려 본다.
+    const session = await openRenderer();
+    const rendered = session ? await session.render(sourceUrl) : null;
+    const renderedPage = rendered ? this.toPage(rendered.url, rendered.html) : null;
+    if (renderedPage && renderedPage.links.length > (page?.links.length ?? 0)) {
+      return { home: renderedPage, load: url => session!.render(url) };
+    }
+    if (page && page.links.length > 0) return { home: page, load: fetch };
+    if (!page && !renderedPage) throw new SiteExtractError('홈페이지를 열 수 없어요. 주소가 맞는지, 지금 열리는지 확인해 주세요.');
+    throw new SiteExtractError('홈페이지 메뉴를 찾지 못했어요. 메뉴가 링크가 아닌 방식으로 만들어진 사이트일 수 있어요.');
   }
 
   private toPage(url: string, html: string): Page {
     return { url, html, text: pageText(html), links: extractLinks(html, url) };
   }
 
-  private async readInfo(home: Page, links: PageLink[]): Promise<ExtractedInfo | null> {
+  private async readInfo(home: Page, links: PageLink[], load: Loader): Promise<ExtractedInfo | null> {
     const parts = [`[홈 화면]\n${home.text.slice(0, 3000)}`];
     for (const link of links) {
       if (link.url === home.url) continue;
-      const fetched = await this.fetcher.fetchPage(link.url);
+      const fetched = await load(link.url);
       if (fetched) parts.push(`[${link.text || link.url}]\n${pageText(fetched.html).slice(0, 4000)}`);
     }
     const r = await this.gpt.json(INFO_PROMPT, parts.join('\n\n').slice(0, 24000));
@@ -187,13 +219,14 @@ export class SiteExtractor {
     name: string,
     type: SiteBoardType,
     notPosts: Set<string>,
+    load: Loader,
   ): Promise<{ url: string; title: string; date: string | null }[]> {
     const out: { url: string; title: string; date: string | null }[] = [];
     const visited = new Set<string>();
     let next: string | null = url;
     for (let i = 0; i < MAX_LIST_PAGES && next && out.length < MAX_POSTS_PER_BOARD && !visited.has(next); i++) {
       visited.add(next);
-      const fetched = await this.fetcher.fetchPage(next);
+      const fetched = await load(next);
       if (!fetched) break;
       const links = extractLinks(fetched.html, fetched.url).slice(0, 300);
       const r = await this.gpt.json(

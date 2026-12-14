@@ -64,7 +64,8 @@ export class SiteFetcher {
     return null;
   }
 
-  private async isPublic(url: string): Promise<boolean> {
+  /** http(s)·80/443 이고 이름이 공개 IP 로만 풀리면 true (내부망·메타데이터 주소 차단) */
+  async isPublic(url: string): Promise<boolean> {
     try {
       const { hostname, protocol, port } = new URL(url);
       if (protocol !== 'http:' && protocol !== 'https:') return false;
