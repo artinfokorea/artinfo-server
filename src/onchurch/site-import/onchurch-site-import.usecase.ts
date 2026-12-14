@@ -1,3 +1,4 @@
+import { Eta } from '@/onchurch/site-import/site-eta';
 import { InjectQueue } from '@nestjs/bullmq';
 import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Queue } from 'bullmq';
@@ -16,6 +17,10 @@ export type OnchurchSiteImportQueueJob = { jobId: number; kind: 'extract' | 'app
 export const DAILY_LIMIT = 5;
 // 진행 상황이 이만큼 멈춰 있으면 서버가 다시 켜지는 등으로 끊긴 것으로 본다.
 const STALE_SECONDS = 30 * 60;
+// 적용 남은 시간 첫 어림(사진 복사가 있어 글 하나에 1초쯤). 몇 개 옮긴 뒤엔 실제 속도로 바뀐다.
+const APPLY_GUESS_MS_PER_POST = 1000;
+// 확인 화면은 본문 앞부분만 보여 주므로 화면에는 이만큼만 보낸다(글이 수천 개여도 응답이 무겁지 않게).
+const VIEW_TEXT_CHARS = 120;
 
 export type SiteImportJobView = {
   id: number;
@@ -123,8 +128,9 @@ export class OnchurchSiteImportUseCase {
       const posts = request.postIds.map(id => result.posts.find(p => p.id === id)).filter((p): p is ExtractedPost => !!p);
       const church = await this.importRepository.findChurch(job.churchId);
       if (!church) return this.jobs.markApplyFailed(job.id, '교회를 찾을 수 없어요.');
+      const eta = new Eta(posts.length, APPLY_GUESS_MS_PER_POST);
       for (const [i, post] of posts.entries()) {
-        if (i % 5 === 0) await this.jobs.setProgress(job.id, `글 옮기는 중 ${i + 1}/${posts.length}`);
+        if (i % 5 === 0) await this.jobs.setProgress(job.id, `글 옮기는 중 ${i + 1}/${posts.length} · ${eta.text(i)}`);
         const key = sourceKey(post.url);
         if (await this.importRepository.isImported(job.churchId, key)) {
           outcome.skipped += 1;
@@ -236,7 +242,7 @@ export class OnchurchSiteImportUseCase {
       sourceUrl: job.sourceUrl,
       progress: status === job.status ? job.progress : null,
       error,
-      result: job.result,
+      result: job.result ? { ...job.result, posts: job.result.posts.map(p => ({ ...p, text: p.text ? p.text.slice(0, VIEW_TEXT_CHARS) : null })) } : null,
       importedPostIds: (job.result?.posts ?? []).filter(p => imported.has(sourceKey(p.url))).map(p => p.id),
       applied: job.applied,
       createdAt: job.createdAt,

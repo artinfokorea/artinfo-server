@@ -162,6 +162,32 @@ describe('SiteExtractor', () => {
     expect(session.close).toHaveBeenCalledTimes(1);
   });
 
+  it('게시판 목록을 끝까지 넘기며 모두 읽고, 남은 시간을 진행 상황에 보여 준다', async () => {
+    // 목록 5쪽(예전 한도 3쪽보다 많다), 쪽마다 글 1개. 링크 1 = 글, 링크 2 = 다음 쪽
+    for (let n = 1; n <= 5; n++) {
+      const next = n < 5 ? `<a href="/sermon/list.php?page=${n + 1}">다음</a>` : '';
+      SITE[`http://long.church.kr/sermon/list.php${n === 1 ? '' : `?page=${n}`}`] =
+        `<html><body><a href="/sermon/view.php?id=${n}">설교 ${n}</a>${next}</body></html>`;
+      SITE[`http://long.church.kr/sermon/view.php?id=${n}`] = `<html><body><p>본문 ${n}</p></body></html>`;
+    }
+    SITE['http://long.church.kr/'] = `<html><body><a href="/sermon/list.php">설교</a></body></html>`;
+    const { extractor } = setup((system, user) => {
+      if (system === PLAN_PROMPT) return { infoLinks: [], boards: [{ link: 1, type: 'sermon', name: '설교' }] };
+      if (system === LIST_PROMPT) return { posts: [{ link: 1, date: null }], nextPageLink: user.includes('다음') ? 2 : null };
+      return null;
+    });
+    const messages: string[] = [];
+    const r = await extractor.extract('http://long.church.kr/', m => {
+      messages.push(m);
+      return Promise.resolve();
+    });
+
+    expect(r.posts.map(p => p.title)).toEqual(['설교 1', '설교 2', '설교 3', '설교 4', '설교 5']);
+    expect(messages).toContain('설교 게시판 (1/1) 글 목록 확인 중 · 5쪽 · 지금까지 4개');
+    expect(messages).toContain('글 5개를 찾았어요 · 읽는 중 0/5 · 1분 안에 끝나요');
+    expect(messages).toContain('설교 글 읽는 중 · 5/5 · 1분 안에 끝나요');
+  });
+
   it('홈페이지가 안 열리면 알려 줄 문구로 실패', async () => {
     const { extractor } = setup();
     await expect(extractor.extract('http://none.church.kr/', noop)).rejects.toThrow(SiteExtractError);
