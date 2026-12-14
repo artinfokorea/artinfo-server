@@ -66,8 +66,7 @@ describe('OnchurchWorshipPptJobUseCase.process', () => {
       error: '이 파일에서 예배 순서를 찾지 못했어요. 예배 순서가 있는 면을 선명하게 찍어 다시 올려 주세요.',
       bulletinKey: null,
     });
-    expect(usage.record).toHaveBeenCalledTimes(1);
-    expect(usage.record).toHaveBeenCalledWith(3, 5, 'worship-ppt-failed');
+    expect(usage.record).not.toHaveBeenCalled();
   });
 });
 

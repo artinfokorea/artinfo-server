@@ -1,6 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { WorshipPptUsageRow } from '@/onchurch/worship-ppt/onchurch-ai-usage.repository';
-import { WorshipPptFailureRow } from '@/onchurch/worship-ppt/onchurch-worship-ppt-job.repository';
+import { WorshipPptFailureRow, WorshipPptUsageRow } from '@/onchurch/worship-ppt/onchurch-worship-ppt-job.repository';
 import { WorshipOrderExtraction } from '@/onchurch/worship-ppt/worship-order';
 
 export class OnchurchWorshipOrderFileRequest {
@@ -44,12 +43,15 @@ export class OnchurchWorshipPptChurchUsageDto {
   @ApiProperty({ type: String, nullable: true, description: '교회 이름. 지워진 교회면 null' }) churchName: string | null;
   @ApiProperty({ type: String, nullable: true }) slug: string | null;
   @ApiProperty({ description: '소유자가 테스트 계정인지 여부' }) isTest: boolean;
-  @ApiProperty({ description: '이번 달(한국 시간) 만든 PPT 파일 수' }) createdThisMonth: number;
-  @ApiProperty({ description: '만든 PPT 파일 전체 수' }) createdTotal: number;
-  @ApiProperty({ description: '이번 달(한국 시간) 주보를 올린 횟수(월 한도 차감)' }) analyzedThisMonth: number;
-  @ApiProperty({ description: '주보를 올린 전체 횟수' }) analyzedTotal: number;
-  @ApiProperty({ description: '이번 달(한국 시간) PPT 를 만들지 못한 횟수' }) failedThisMonth: number;
-  @ApiProperty({ description: 'PPT 를 만들지 못한 전체 횟수' }) failedTotal: number;
+  @ApiProperty({ description: '이번 달(한국 시간) 주보를 올린 횟수 = PPT 작업 수' }) uploadsThisMonth: number;
+  @ApiProperty({ description: '이번 달 PPT 를 만든 작업 수' }) doneThisMonth: number;
+  @ApiProperty({ description: '이번 달 만들지 못한 작업 수' }) failedThisMonth: number;
+  @ApiProperty({ description: '지금 만드는 중인 작업 수' }) working: number;
+  @ApiProperty({ description: '이번 달 만든 PPT 파일 수(주보 하나에 예배가 여럿이면 여러 개)' }) filesThisMonth: number;
+  @ApiProperty() uploadsTotal: number;
+  @ApiProperty() doneTotal: number;
+  @ApiProperty() failedTotal: number;
+  @ApiProperty() filesTotal: number;
   @ApiProperty({ type: Date, description: '마지막 사용 시각' }) lastUsedAt: Date;
 }
 

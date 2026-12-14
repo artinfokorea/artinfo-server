@@ -8,6 +8,52 @@ export type WorshipPptJobStatus = 'pending' | 'processing' | 'done' | 'failed';
 /** deckRev/pptxRev: 웹에서 저장한 횟수와 .pptx 가 따라잡은 횟수. 다르면 .pptx 를 다시 만들어야 한다. */
 export type WorshipPptJobFile = { name: string; key: string; slides: number; deckKey?: string; deckRev?: number; pptxRev?: number };
 
+// 이번 달은 한국 시간 기준
+const THIS_MONTH = `job.created_at >= (date_trunc('month', statement_timestamp() AT TIME ZONE 'Asia/Seoul') AT TIME ZONE 'Asia/Seoul')`;
+// 서버가 다시 켜지는 등으로 끝나지 못한 작업(작업 화면과 같은 20분 기준)은 실패로 센다.
+const FAILED = `(job.status = 'failed' OR (job.status IN ('pending', 'processing') AND job.updated_at < now() - interval '20 minutes'))`;
+const WORKING = `(job.status IN ('pending', 'processing') AND job.updated_at >= now() - interval '20 minutes')`;
+
+// 주보 한 번 올림 = PPT 작업 하나. 교회가 목록에서 지운 작업도 센다.
+const SUMMARY_QUERY = `
+  SELECT job.church_id AS "churchId",
+    church.name AS "churchName",
+    church.slug AS "slug",
+    COALESCE(owner.is_test, false) AS "isTest",
+    (count(*) FILTER (WHERE ${THIS_MONTH}))::int AS "uploadsThisMonth",
+    (count(*) FILTER (WHERE ${THIS_MONTH} AND job.status = 'done'))::int AS "doneThisMonth",
+    (count(*) FILTER (WHERE ${THIS_MONTH} AND ${FAILED}))::int AS "failedThisMonth",
+    (count(*) FILTER (WHERE ${WORKING}))::int AS "working",
+    (COALESCE(sum(jsonb_array_length(job.files)) FILTER (WHERE ${THIS_MONTH} AND job.status = 'done'), 0))::int AS "filesThisMonth",
+    count(*)::int AS "uploadsTotal",
+    (count(*) FILTER (WHERE job.status = 'done'))::int AS "doneTotal",
+    (count(*) FILTER (WHERE ${FAILED}))::int AS "failedTotal",
+    (COALESCE(sum(jsonb_array_length(job.files)) FILTER (WHERE job.status = 'done'), 0))::int AS "filesTotal",
+    max(job.created_at) AS "lastUsedAt"
+  FROM onchurch_worship_ppt_jobs job
+  LEFT JOIN onchurch_churches church ON church.id = job.church_id
+  LEFT JOIN onchurch_users owner ON owner.id = church.owner_id
+  GROUP BY job.church_id, church.name, church.slug, owner.is_test
+  ORDER BY "lastUsedAt" DESC`;
+
+export type WorshipPptUsageRow = {
+  churchId: number;
+  // 교회가 DB 에서 지워졌으면 null
+  churchName: string | null;
+  slug: string | null;
+  isTest: boolean;
+  uploadsThisMonth: number;
+  doneThisMonth: number;
+  failedThisMonth: number;
+  working: number;
+  filesThisMonth: number;
+  uploadsTotal: number;
+  doneTotal: number;
+  failedTotal: number;
+  filesTotal: number;
+  lastUsedAt: Date;
+};
+
 export type WorshipPptFailureRow = {
   jobId: number;
   churchId: number;
@@ -59,6 +105,8 @@ export class OnchurchWorshipPptJobRepository implements OnModuleInit {
           created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
           updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )`);
+      // 교회가 지워도 마스터 사용 현황에는 남긴다(onchurch-worship-ppt-jobs-deleted-at.ddl.sql)
+      await this.dataSource.query(`ALTER TABLE onchurch_worship_ppt_jobs ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ`);
       await this.dataSource.query(
         `CREATE INDEX IF NOT EXISTS idx_onchurch_worship_ppt_jobs_church_created ON onchurch_worship_ppt_jobs (church_id, created_at DESC)`,
       );
@@ -83,12 +131,15 @@ export class OnchurchWorshipPptJobRepository implements OnModuleInit {
   }
 
   async findById(id: number): Promise<WorshipPptJobRow | null> {
-    const rows: WorshipPptJobRow[] = await this.dataSource.query(`SELECT ${COLUMNS} FROM onchurch_worship_ppt_jobs WHERE id = $1`, [id]);
+    const rows: WorshipPptJobRow[] = await this.dataSource.query(`SELECT ${COLUMNS} FROM onchurch_worship_ppt_jobs WHERE id = $1 AND deleted_at IS NULL`, [id]);
     return rows[0] ?? null;
   }
 
   async listByChurch(churchId: number, limit: number): Promise<WorshipPptJobRow[]> {
-    return this.dataSource.query(`SELECT ${COLUMNS} FROM onchurch_worship_ppt_jobs WHERE church_id = $1 ORDER BY created_at DESC LIMIT $2`, [churchId, limit]);
+    return this.dataSource.query(
+      `SELECT ${COLUMNS} FROM onchurch_worship_ppt_jobs WHERE church_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT $2`,
+      [churchId, limit],
+    );
   }
 
   async update(
@@ -124,20 +175,26 @@ export class OnchurchWorshipPptJobRepository implements OnModuleInit {
     );
   }
 
-  /** 마스터 현황: 최근에 만들지 못한 작업(교회가 지운 작업은 빠진다) */
+  /** 마스터 현황: 교회별 주보 올림·완성·실패 */
+  async summarize(): Promise<WorshipPptUsageRow[]> {
+    return this.dataSource.query(SUMMARY_QUERY);
+  }
+
+  /** 마스터 현황: 최근에 만들지 못한 작업(교회가 지운 작업 포함) */
   async listRecentFailed(limit: number): Promise<WorshipPptFailureRow[]> {
     return this.dataSource.query(
       `SELECT job.id AS "jobId", job.church_id AS "churchId", church.name AS "churchName", job.bulletin_name AS "bulletinName",
-         job.error, job.created_at AS "createdAt"
+         COALESCE(job.error, '20분 안에 끝나지 못함') AS error, job.created_at AS "createdAt"
        FROM onchurch_worship_ppt_jobs job
        LEFT JOIN onchurch_churches church ON church.id = job.church_id
-       WHERE job.status = 'failed'
+       WHERE ${FAILED}
        ORDER BY job.created_at DESC LIMIT $1`,
       [limit],
     );
   }
 
   async delete(id: number): Promise<void> {
-    await this.dataSource.query(`DELETE FROM onchurch_worship_ppt_jobs WHERE id = $1`, [id]);
+    // 파일은 지우고 기록만 남긴다(마스터 사용 현황).
+    await this.dataSource.query(`UPDATE onchurch_worship_ppt_jobs SET deleted_at = now(), updated_at = now() WHERE id = $1`, [id]);
   }
 }

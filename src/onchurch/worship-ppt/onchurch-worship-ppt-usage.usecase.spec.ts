@@ -13,12 +13,15 @@ const ROW = {
   churchName: '참빛교회',
   slug: 'chambit',
   isTest: false,
-  createdThisMonth: 2,
-  createdTotal: 3,
-  analyzedThisMonth: 4,
-  analyzedTotal: 7,
+  uploadsThisMonth: 3,
+  doneThisMonth: 2,
   failedThisMonth: 1,
+  working: 0,
+  filesThisMonth: 3,
+  uploadsTotal: 3,
+  doneTotal: 2,
   failedTotal: 1,
+  filesTotal: 3,
   lastUsedAt: new Date('2026-12-01T09:00:00Z'),
 };
 
@@ -28,10 +31,10 @@ function build(opts: { church?: { id: number } | null; role?: string } = {}) {
   const church = opts.church === undefined ? { id: 5 } : opts.church;
   const managerResolver = { resolveManagedChurch: jest.fn().mockResolvedValue(church) };
   const userRepository = { findOneOrThrowById: jest.fn().mockResolvedValue({ id: 1, role: opts.role ?? 'master' }) };
-  const usage = { record: jest.fn().mockResolvedValue(undefined), summarizeWorshipPpt: jest.fn().mockResolvedValue([ROW]) };
-  const jobs = { listRecentFailed: jest.fn().mockResolvedValue([FAILURE]) };
+  const usage = { record: jest.fn().mockResolvedValue(undefined) };
+  const jobs = { summarize: jest.fn().mockResolvedValue([ROW]), listRecentFailed: jest.fn().mockResolvedValue([FAILURE]) };
   const useCase = new OnchurchWorshipPptUsageUseCase(userRepository as any, managerResolver as any, usage as any, jobs as any);
-  return { useCase, usage };
+  return { useCase, usage, jobs };
 }
 
 describe('OnchurchWorshipPptUsageUseCase', () => {
@@ -53,8 +56,8 @@ describe('OnchurchWorshipPptUsageUseCase', () => {
   });
 
   it('마스터가 아니면 403 이고 조회하지 않는다', async () => {
-    const { useCase, usage } = build({ role: 'owner' });
+    const { useCase, jobs } = build({ role: 'owner' });
     await expect(useCase.summarize(1)).rejects.toThrow(ForbiddenException);
-    expect(usage.summarizeWorshipPpt).not.toHaveBeenCalled();
+    expect(jobs.summarize).not.toHaveBeenCalled();
   });
 });
