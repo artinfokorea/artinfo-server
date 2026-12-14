@@ -21,7 +21,5 @@ import { YoutubeAvailability } from '@/onchurch/importer/youtube-availability';
     ImportImageCopier,
     AwsS3Service,
   ],
-  // 기존 홈페이지 가져오기(site-import)도 같은 글 넣기·사진 옮기기를 쓴다.
-  exports: [OnchurchImportRepository, ImportImageCopier],
 })
 export class OnchurchImportModule {}

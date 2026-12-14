@@ -23,7 +23,6 @@ import { OnchurchCommunityBlockModule } from '@/onchurch/community-block/onchurc
 import { OnchurchAppVersionModule } from '@/onchurch/app-version/onchurch-app-version.module';
 import { OnchurchPushModule } from '@/onchurch/push/onchurch-push.module';
 import { OnchurchImportModule } from '@/onchurch/importer/onchurch-import.module';
-import { OnchurchSiteImportModule } from '@/onchurch/site-import/onchurch-site-import.module';
 import { OnchurchSalesLeadModule } from '@/onchurch/sales/onchurch-sales-lead.module';
 import { OnchurchWorshipPptModule } from '@/onchurch/worship-ppt/onchurch-worship-ppt.module';
 import { OnchurchLandingStatsModule } from '@/onchurch/landing-stats/onchurch-landing-stats.module';
@@ -55,7 +54,6 @@ import { OnchurchChurchExportModule } from '@/onchurch/export/onchurch-church-ex
     OnchurchCommunityBlockModule,
     OnchurchPushModule,
     OnchurchImportModule,
-    OnchurchSiteImportModule,
     OnchurchSalesLeadModule,
     OnchurchWorshipPptModule,
     OnchurchLandingStatsModule,
