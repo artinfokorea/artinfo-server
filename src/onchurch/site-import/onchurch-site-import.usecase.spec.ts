@@ -90,6 +90,7 @@ function setup(job: SiteImportJobRow | null = row()) {
     updateChurchContact: jest.fn(),
     upsertPastor: jest.fn(),
     appendWorships: jest.fn(),
+    openPages: jest.fn(),
   };
   const extractor = { extract: jest.fn() };
   const imports = {
@@ -196,6 +197,14 @@ describe('OnchurchSiteImportUseCase', () => {
       skipped: 0,
       failed: 0,
       errors: [],
+    }); // 들어간 내용의 페이지를 켜고 추천(베스트) 섹션 디자인으로
+    expect(jobs.openPages).toHaveBeenCalledWith(3, ['sermons', 'notices', 'gallery', 'about', 'worship'], {
+      sermons: 'magazine',
+      news: 'modern',
+      gallery: 'magazine',
+      pastor: 'modern',
+      worship: 'modern',
+      visit: 'modern',
     });
   });
 
@@ -208,5 +217,6 @@ describe('OnchurchSiteImportUseCase', () => {
     expect(imports.insertSermon).not.toHaveBeenCalled();
     expect(imports.insertGalleryItems).not.toHaveBeenCalled();
     expect(jobs.markApplied).toHaveBeenCalledWith(7, { info: [], sermons: 0, notices: 0, galleries: 0, skipped: 2, failed: 1, errors: ['성탄 예배: db'] });
+    expect(jobs.openPages).toHaveBeenCalledWith(3, [], {});
   });
 });

@@ -1,3 +1,4 @@
+import { openInEnabledPages } from '@/onchurch/site-import/site-import-pages';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { ExtractedWorship, SiteApplyRequest, SiteApplyResult, SiteExtraction } from '@/onchurch/site-import/site-import.types';
@@ -142,6 +143,26 @@ export class SiteImportRepository implements OnModuleInit {
   }
 
   // ── 적용: 교회 정보
+
+  /** 가져온 내용이 들어간 페이지를 켜고(enabled_pages) 그 홈 섹션 디자인을 추천 조합으로 맞춘다. 색·다른 섹션은 그대로. */
+  async openPages(churchId: number, pages: string[], sections: Record<string, string>): Promise<void> {
+    if (pages.length === 0 && Object.keys(sections).length === 0) return;
+    await this.dataSource.transaction(async m => {
+      const rows: { enabled_pages: unknown; site_design: { colors?: unknown; sections?: Record<string, string> } | null }[] = await m.query(
+        `SELECT enabled_pages, site_design FROM onchurch_churches WHERE id = $1 FOR UPDATE`,
+        [churchId],
+      );
+      if (rows.length === 0) return;
+      const current = Array.isArray(rows[0].enabled_pages) ? rows[0].enabled_pages.filter((p): p is string => typeof p === 'string') : [];
+      const design = rows[0].site_design ?? { colors: null, sections: {} };
+      const nextDesign = { colors: design.colors ?? null, sections: { ...(design.sections ?? {}), ...sections } };
+      await m.query(`UPDATE onchurch_churches SET enabled_pages = $2::jsonb, site_design = $3::jsonb, updated_at = now() WHERE id = $1`, [
+        churchId,
+        JSON.stringify(openInEnabledPages(current, pages, Object.keys(sections))),
+        JSON.stringify(nextDesign),
+      ]);
+    });
+  }
 
   async updateChurchContact(churchId: number, fields: { address?: string; phone?: string; email?: string }): Promise<void> {
     const sets: string[] = [];

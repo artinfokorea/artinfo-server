@@ -1,3 +1,4 @@
+import { importedPages } from '@/onchurch/site-import/site-import-pages';
 import { Eta } from '@/onchurch/site-import/site-eta';
 import { InjectQueue } from '@nestjs/bullmq';
 import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, Logger, NotFoundException } from '@nestjs/common';
@@ -150,6 +151,13 @@ export class OnchurchSiteImportUseCase {
           outcome.failed += 1;
           if (outcome.errors.length < 20) outcome.errors.push(`${post.title}: ${(e as Error).message}`);
         }
+      }
+      // 들어간 내용이 있는 페이지는 공개 사이트에서 바로 보이게 켜고 추천(베스트) 디자인으로 맞춘다.
+      const opened = importedPages(outcome);
+      try {
+        await this.jobs.openPages(job.churchId, opened.pages, opened.sections);
+      } catch (e) {
+        this.logger.warn(`홈페이지 가져오기 페이지 켜기 실패 job=${job.id}: ${(e as Error).message}`);
       }
       await this.jobs.markApplied(job.id, outcome);
     } catch (e) {
