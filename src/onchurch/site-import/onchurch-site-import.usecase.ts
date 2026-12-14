@@ -168,8 +168,8 @@ export class OnchurchSiteImportUseCase {
 
   private async applyInfo(churchId: number, result: SiteExtraction, fields: InfoField[], outcome: SiteApplyResult): Promise<void> {
     const info = result.info;
-    const contact: { address?: string; phone?: string; email?: string } = {};
-    for (const f of ['address', 'phone', 'email'] as const) {
+    const contact: { address?: string; phone?: string; email?: string; tagline?: string } = {};
+    for (const f of ['address', 'phone', 'email', 'tagline'] as const) {
       if (fields.includes(f) && info[f]) {
         contact[f] = info[f]!;
         outcome.info.push(f);
@@ -183,6 +183,65 @@ export class OnchurchSiteImportUseCase {
     if (fields.includes('worships') && info.worships.length > 0) {
       await this.jobs.appendWorships(churchId, info.worships);
       outcome.info.push('worships');
+    }
+    const visions = info.visions ?? [];
+    if (fields.includes('vision') && visions.length > 0) {
+      await this.jobs.appendRows(
+        'onchurch_visions',
+        churchId,
+        ['ko'],
+        visions.map(v => ({ ko: v.title, description: v.description })),
+      );
+      outcome.info.push('vision');
+    }
+    const histories = info.histories ?? [];
+    if (fields.includes('history') && histories.length > 0) {
+      await this.jobs.appendRows(
+        'onchurch_histories',
+        churchId,
+        ['year', 'title'],
+        histories.map(h => ({ year: h.year, title: h.title, description: h.description })),
+      );
+      outcome.info.push('history');
+    }
+    const staffs = info.staffs ?? [];
+    if (fields.includes('staff') && staffs.length > 0) {
+      await this.jobs.appendRows(
+        'onchurch_staffs',
+        churchId,
+        ['name'],
+        staffs.map(s => ({ name: s.name, role: s.role })),
+      );
+      outcome.info.push('staff');
+    }
+    const transportations = info.transportations ?? [];
+    if (fields.includes('directions') && transportations.length > 0) {
+      await this.jobs.appendRows(
+        'onchurch_transportations',
+        churchId,
+        ['title'],
+        transportations.map(t => ({ icon: transportIcon(t.tag), tag: t.tag, title: t.title, description: t.description })),
+      );
+      outcome.info.push('directions');
+    }
+    const banners = info.banners ?? [];
+    if (fields.includes('banners') && banners.length > 0) {
+      // 배너 사진은 우리 저장소로 복사해서 쓴다. 같은 사진을 두 번 넣지 않도록 원본 주소로 기록한다.
+      const rows: Record<string, string | null>[] = [];
+      const keys: string[] = [];
+      for (const url of banners) {
+        const key = sourceKey(url);
+        if (await this.importRepository.isImported(churchId, key)) continue;
+        const location = await this.images.copy(url, churchId);
+        if (!location) continue;
+        rows.push({ title: info.name ?? '', image_url: location });
+        keys.push(key);
+      }
+      if (rows.length > 0) {
+        await this.jobs.appendRows('onchurch_banners', churchId, ['image_url'], rows);
+        for (const key of keys) await this.importRepository.markImported(churchId, key, 'banner', 0);
+        outcome.info.push('banners');
+      }
     }
   }
 
@@ -256,4 +315,14 @@ export class OnchurchSiteImportUseCase {
       createdAt: job.createdAt,
     };
   }
+}
+
+/** 교통편 종류 → 찾아오시는 길 화면의 아이콘(이모지) */
+export function transportIcon(tag: string): string | null {
+  if (/지하철|전철|역/.test(tag)) return '🚇';
+  if (/버스/.test(tag)) return '🚌';
+  if (/자가용|자동차|주차|차량/.test(tag)) return '🚗';
+  if (/기차|KTX|SRT/i.test(tag)) return '🚆';
+  if (/도보|걸어/.test(tag)) return '🚶';
+  return null;
 }

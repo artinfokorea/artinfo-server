@@ -18,8 +18,19 @@ export function importedPages(outcome: SiteApplyResult): { pages: string[]; sect
   if (outcome.galleries > 0) add('gallery', 'gallery');
   if (outcome.info.includes('pastor')) add('about', 'pastor');
   if (outcome.info.includes('worships')) add('worship', 'worship');
+  // 교회 소개 안의 탭(비전·연혁·섬기는 사람들)은 about-<탭> 으로 켠다.
+  for (const [field, tab] of [
+    ['vision', 'about-vision'],
+    ['history', 'about-history'],
+    ['staff', 'about-staff'],
+  ] as const) {
+    if (!outcome.info.includes(field)) continue;
+    add('about', 'pastor');
+    add(tab, 'pastor');
+  }
+  if (outcome.info.includes('banners')) add(null, 'banner');
   // 오시는 길 페이지는 늘 켜져 있다. 홈의 '오시는 길' 섹션만 맞춘다.
-  if (outcome.info.some(f => f === 'address' || f === 'phone' || f === 'email')) add(null, 'visit');
+  if (outcome.info.some(f => f === 'address' || f === 'phone' || f === 'email' || f === 'directions')) add(null, 'visit');
   const sections: Record<string, string> = {};
   for (const key of keys) {
     const design = RECOMMENDED_SITE_DESIGN.sections[key];

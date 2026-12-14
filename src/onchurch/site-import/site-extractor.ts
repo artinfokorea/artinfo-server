@@ -6,6 +6,7 @@ import { looksScriptRendered, RenderSession, SiteRenderer } from '@/onchurch/sit
 import { INFO_PROMPT, LIST_PROMPT, PLAN_PROMPT, SiteImportGptService } from '@/onchurch/site-import/site-import-gpt.service';
 import {
   extractFrames,
+  extractHomeImages,
   extractImages,
   extractLinks,
   extractYoutube,
@@ -15,10 +16,22 @@ import {
   pageTitle,
   stripChrome,
 } from '@/onchurch/site-import/site-page';
-import { ExtractedBoard, ExtractedInfo, ExtractedPost, ExtractedWorship, SiteBoardType, SiteExtraction } from '@/onchurch/site-import/site-import.types';
+import {
+  ExtractedBoard,
+  ExtractedHistory,
+  ExtractedInfo,
+  ExtractedPost,
+  ExtractedStaff,
+  ExtractedTransportation,
+  ExtractedVision,
+  ExtractedWorship,
+  SiteBoardType,
+  SiteExtraction,
+} from '@/onchurch/site-import/site-import.types';
 
 const MAX_PLAN_LINKS = 200;
-const MAX_INFO_PAGES = 6;
+const MAX_INFO_PAGES = 8;
+const MAX_BANNERS = 5;
 const MAX_BOARDS = 6;
 // 처음 옮길 땐 보통 전부 옮기고 싶어 하므로 게시판 글을 끝까지 읽는다. 아래는 비정상 사이트를 막는 안전 한도.
 const MAX_LIST_PAGES = 100;
@@ -80,7 +93,11 @@ export class SiteExtractor {
 
     await progress('메뉴 살펴보는 중');
     const planLinks = home.links.slice(0, MAX_PLAN_LINKS);
-    const plan = await this.gpt.json(PLAN_PROMPT, `홈 화면 글:\n${home.text.slice(0, 3000)}\n\n링크 목록:\n${numbered(planLinks)}`);
+    const homeImages = extractHomeImages(home.html, home.url);
+    const plan = await this.gpt.json(
+      PLAN_PROMPT,
+      `홈 화면 글:\n${home.text.slice(0, 3000)}\n\n링크 목록:\n${numbered(planLinks)}\n\n홈 사진 목록:\n${numbered(homeImages) || '(없음)'}`,
+    );
     if (!plan) throw new SiteExtractError('홈페이지 구조를 읽지 못했어요. 잠시 후 다시 시도해 주세요.');
 
     const infoLinks = (Array.isArray(plan['infoLinks']) ? plan['infoLinks'] : [])
@@ -103,6 +120,12 @@ export class SiteExtractor {
     await progress('교회 기본 정보 찾는 중');
     const info = await this.readInfo(home, infoLinks, load);
     if (!info) warnings.push('교회 기본 정보를 읽지 못했어요.');
+    const banners = (Array.isArray(plan['banners']) ? plan['banners'] : [])
+      .map(v => pick(homeImages, v)?.url)
+      .filter((u): u is string => !!u)
+      .filter((u, i, all) => all.indexOf(u) === i)
+      .slice(0, MAX_BANNERS);
+    if (info) info.banners = banners;
 
     // 1) 게시판마다 글 목록을 끝까지 읽어 글 수를 먼저 안다 → 남은 시간을 어림할 수 있다.
     const listed: { board: (typeof boards)[number]; entries: BoardEntry[] }[] = [];
@@ -216,20 +239,43 @@ export class SiteExtractor {
   }
 
   private async readInfo(home: Page, links: PageLink[], load: Loader): Promise<ExtractedInfo | null> {
-    const parts = [`[홈 화면]\n${home.text.slice(0, 3000)}`];
+    // 전화·이메일·주소는 보통 맨 아래 꼬리말에 있어, 홈 글은 앞부분과 끝부분을 함께 준다.
+    const homeText = home.text.length > 4500 ? `${home.text.slice(0, 3000)}\n…\n${home.text.slice(-1500)}` : home.text;
+    const parts = [`[홈 화면]\n${homeText}`];
     for (const link of links) {
       if (link.url === home.url) continue;
       const fetched = await load(link.url);
-      if (fetched) parts.push(`[${link.text || link.url}]\n${pageText(fetched.html).slice(0, 4000)}`);
+      if (fetched) parts.push(`[${link.text || link.url}]\n${pageText(fetched.html).slice(0, 5000)}`);
     }
-    const r = await this.gpt.json(INFO_PROMPT, parts.join('\n\n').slice(0, 24000));
+    const r = await this.gpt.json(INFO_PROMPT, parts.join('\n\n').slice(0, 40000));
     if (!r) return null;
+    const list = (key: string) => (Array.isArray(r[key]) ? (r[key] as unknown[]) : []).map(v => (v ?? {}) as Record<string, unknown>);
     const worships: ExtractedWorship[] = [];
-    for (const w of Array.isArray(r['worships']) ? r['worships'] : []) {
-      const o = (w ?? {}) as Record<string, unknown>;
+    for (const o of list('worships')) {
       const name = str(o['name'], 120);
       const time = str(o['time'], 80);
       if (name && time) worships.push({ name, time, place: str(o['place'], 200), daily: o['daily'] === true });
+    }
+    const visions: ExtractedVision[] = [];
+    for (const o of list('visions')) {
+      const title = str(o['title'], 80);
+      if (title) visions.push({ title, description: str(o['description'], 2000) });
+    }
+    const histories: ExtractedHistory[] = [];
+    for (const o of list('histories')) {
+      const year = str(typeof o['year'] === 'number' ? String(o['year']) : o['year'], 16);
+      const title = str(o['title'], 200);
+      if (year && title) histories.push({ year, title, description: str(o['description'], 1000) });
+    }
+    const transportations: ExtractedTransportation[] = [];
+    for (const o of list('transportations')) {
+      const title = str(o['title'], 200);
+      if (title) transportations.push({ tag: str(o['tag'], 60) ?? '기타', title, description: str(o['description'], 1000) });
+    }
+    const staffs: ExtractedStaff[] = [];
+    for (const o of list('staffs')) {
+      const name = str(o['name'], 80);
+      if (name) staffs.push({ name, role: str(o['role'], 80) });
     }
     return {
       name: str(r['name'], 120),
@@ -239,6 +285,12 @@ export class SiteExtractor {
       pastorName: str(r['pastorName'], 80),
       pastorGreeting: str(r['pastorGreeting'], 3000),
       worships: worships.slice(0, 15),
+      tagline: str(r['tagline'], 200),
+      visions: visions.slice(0, 8),
+      histories: histories.slice(0, 80),
+      transportations: transportations.slice(0, 10),
+      staffs: staffs.slice(0, 40),
+      banners: [],
     };
   }
 

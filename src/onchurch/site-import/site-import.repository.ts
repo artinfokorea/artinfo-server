@@ -27,6 +27,16 @@ const COLUMNS = `id, church_id AS "churchId", user_id AS "userId", source_url AS
   created_at AS "createdAt", updated_at AS "updatedAt"`;
 
 /** 기존 홈페이지 가져오기 작업과, 적용할 때 쓰는 교회 정보·담임목사·예배 시간 저장. */
+// 가져오기로 더하는 교회 소개 항목 표(열 이름 화이트리스트).
+const APPEND_TABLES = {
+  onchurch_visions: { columns: ['ko', 'description'], active: false },
+  onchurch_histories: { columns: ['year', 'title', 'description'], active: false },
+  onchurch_staffs: { columns: ['name', 'role'], active: false },
+  onchurch_transportations: { columns: ['icon', 'tag', 'title', 'description'], active: true },
+  onchurch_banners: { columns: ['title', 'image_url'], active: true },
+} as const;
+export type AppendTable = keyof typeof APPEND_TABLES;
+
 @Injectable()
 export class SiteImportRepository implements OnModuleInit {
   private readonly logger = new Logger(SiteImportRepository.name);
@@ -164,7 +174,7 @@ export class SiteImportRepository implements OnModuleInit {
     });
   }
 
-  async updateChurchContact(churchId: number, fields: { address?: string; phone?: string; email?: string }): Promise<void> {
+  async updateChurchContact(churchId: number, fields: { address?: string; phone?: string; email?: string; tagline?: string }): Promise<void> {
     const sets: string[] = [];
     const params: unknown[] = [churchId];
     for (const [column, value] of Object.entries(fields)) {
@@ -195,6 +205,37 @@ export class SiteImportRepository implements OnModuleInit {
   }
 
   /** 예배 시간을 뒤에 붙인다. 이름·시간이 같은 예배가 이미 있으면 건너뛴다. 넣은 수. */
+  /**
+   * 교회 소개 항목(비전·연혁·섬기는 사람들·교통편·배너)을 기존 목록 뒤에 더한다. 같은 항목(keys 가 모두 같음)은 건너뛴다.
+   * table·열 이름은 이 파일 안의 상수만 넘긴다.
+   */
+  async appendRows(table: AppendTable, churchId: number, keys: string[], rows: Record<string, string | null>[]): Promise<number> {
+    if (rows.length === 0) return 0;
+    const spec = APPEND_TABLES[table];
+    return this.dataSource.transaction(async m => {
+      const existing: Record<string, string | null>[] = await m.query(`SELECT ${keys.join(', ')} FROM ${table} WHERE church_id = $1 AND deleted_at IS NULL`, [
+        churchId,
+      ]);
+      const max: { max: number | null }[] = await m.query(`SELECT MAX(sort_order) AS max FROM ${table} WHERE church_id = $1`, [churchId]);
+      let order = (max[0]?.max ?? 0) + 1;
+      let inserted = 0;
+      for (const row of rows) {
+        if (existing.some(e => keys.every(k => (e[k] ?? null) === (row[k] ?? null)))) continue;
+        const columns = spec.columns.filter(c => c in row);
+        const values = columns.map(c => row[c] ?? null);
+        const placeholders = columns.map((_, i) => `$${i + 2}`);
+        await m.query(
+          `INSERT INTO ${table} (church_id, ${columns.join(', ')}, sort_order${spec.active ? ', is_active' : ''}, created_at, updated_at)
+           VALUES ($1, ${placeholders.join(', ')}, ${order++}${spec.active ? ', true' : ''}, now(), now())`,
+          [churchId, ...values],
+        );
+        existing.push(row);
+        inserted += 1;
+      }
+      return inserted;
+    });
+  }
+
   async appendWorships(churchId: number, worships: ExtractedWorship[]): Promise<number> {
     return this.dataSource.transaction(async m => {
       const existing: { name: string; time: string }[] = await m.query(

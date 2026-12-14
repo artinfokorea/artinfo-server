@@ -29,3 +29,12 @@ describe('openInEnabledPages', () => {
     expect(openInEnabledPages([], ['sermons'], ['sermons'])).toEqual([]);
   });
 });
+
+describe('importedPages — 교회 소개 탭·배너', () => {
+  it('비전·연혁·섬기는 사람들은 교회 소개와 그 탭을 켜고, 배너·교통편은 홈 섹션만', () => {
+    expect(importedPages({ ...base, info: ['vision', 'staff', 'banners', 'directions'] })).toEqual({
+      pages: ['about', 'about-vision', 'about-staff'],
+      sections: { pastor: 'modern', banner: 'modern', visit: 'modern' },
+    });
+  });
+});

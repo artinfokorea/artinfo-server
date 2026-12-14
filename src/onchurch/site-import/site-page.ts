@@ -85,6 +85,24 @@ export function extractImages(html: string, baseUrl: string): string[] {
   return out;
 }
 
+/**
+ * 홈 화면 사진 후보(배너 고르기용): <img> 와 style 의 background-image. 배너라는 이름도 넣고, 아이콘·로고만 뺀다.
+ */
+export function extractHomeImages(html: string, baseUrl: string): PageLink[] {
+  const out: PageLink[] = [];
+  const add = (src: string, text: string) => {
+    const url = resolveUrl(src, baseUrl);
+    if (!url || !/\.(jpe?g|png|webp|gif)(\?|$)/i.test(url) || /(icon|btn|button|bullet|blank|spacer|logo|favicon)/i.test(url)) return;
+    if (!out.some(x => x.url === url)) out.push({ text: text.slice(0, 60), url });
+  };
+  for (const m of html.matchAll(/<img\b([^>]*)>/gi)) {
+    const src = m[1].match(/\b(?:data-original|data-src|src)\s*=\s*["']([^"']+)["']/i)?.[1];
+    if (src) add(src, decodeEntities(m[1].match(/\balt\s*=\s*["']([^"']*)["']/i)?.[1] ?? '').trim());
+  }
+  for (const m of html.matchAll(/background(?:-image)?\s*:[^;"']*url\(\s*(?:&quot;|["'])?([^"')&]+)/gi)) add(m[1], '(배경)');
+  return out.slice(0, 40);
+}
+
 /** 유튜브 영상 주소(embed·watch·shorts·youtu.be) 하나 */
 export function extractYoutube(html: string): string | null {
   const m = html.match(/(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?v=|shorts\/|v\/)|youtu\.be\/)([\w-]{11})/);

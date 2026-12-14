@@ -1,4 +1,4 @@
-import { OnchurchSiteImportUseCase, sourceKey } from '@/onchurch/site-import/onchurch-site-import.usecase';
+import { OnchurchSiteImportUseCase, sourceKey, transportIcon } from '@/onchurch/site-import/onchurch-site-import.usecase';
 import { SiteExtractError } from '@/onchurch/site-import/site-extractor';
 import { SiteImportJobRow } from '@/onchurch/site-import/site-import.repository';
 import { SiteExtraction } from '@/onchurch/site-import/site-import.types';
@@ -13,6 +13,12 @@ const RESULT: SiteExtraction = {
     pastorName: '홍길동',
     pastorGreeting: '환영합니다.',
     worships: [{ name: '주일 예배', time: '주일 오전 11:00', place: '본당', daily: false }],
+    tagline: '말씀으로 서는 교회',
+    visions: [{ title: '예배', description: '하나님께 드리는 예배' }],
+    histories: [{ year: '2012', title: '교회 설립', description: null }],
+    transportations: [{ tag: '지하철', title: '4호선 산본역', description: '도보 5분' }],
+    staffs: [{ name: '김전도', role: '전도사' }],
+    banners: ['http://old.church.kr/main1.jpg'],
   },
   boards: [],
   posts: [
@@ -91,6 +97,7 @@ function setup(job: SiteImportJobRow | null = row()) {
     upsertPastor: jest.fn(),
     appendWorships: jest.fn(),
     openPages: jest.fn(),
+    appendRows: jest.fn(),
   };
   const extractor = { extract: jest.fn() };
   const imports = {
@@ -166,11 +173,28 @@ describe('OnchurchSiteImportUseCase', () => {
 
   it('process apply: 정보·설교·소식·사진을 넣고 기록을 남긴다', async () => {
     const { useCase, jobs, imports } = setup(
-      row({ status: 'applying', applyRequest: { info: ['address', 'phone', 'email', 'pastor', 'worships'], postIds: ['s1', 'n1', 'g1'] } }),
+      row({
+        status: 'applying',
+        applyRequest: {
+          info: ['address', 'phone', 'email', 'tagline', 'pastor', 'worships', 'vision', 'history', 'staff', 'directions', 'banners'],
+          postIds: ['s1', 'n1', 'g1'],
+        },
+      }),
     );
     await useCase.process(7, 'apply');
 
-    expect(jobs.updateChurchContact).toHaveBeenCalledWith(3, { address: '서울시 중구 세종대로 1', phone: '02-123-4567' });
+    expect(jobs.updateChurchContact).toHaveBeenCalledWith(3, { address: '서울시 중구 세종대로 1', phone: '02-123-4567', tagline: '말씀으로 서는 교회' });
+    expect(jobs.appendRows).toHaveBeenCalledWith('onchurch_visions', 3, ['ko'], [{ ko: '예배', description: '하나님께 드리는 예배' }]);
+    expect(jobs.appendRows).toHaveBeenCalledWith('onchurch_histories', 3, ['year', 'title'], [{ year: '2012', title: '교회 설립', description: null }]);
+    expect(jobs.appendRows).toHaveBeenCalledWith('onchurch_staffs', 3, ['name'], [{ name: '김전도', role: '전도사' }]);
+    expect(jobs.appendRows).toHaveBeenCalledWith(
+      'onchurch_transportations',
+      3,
+      ['title'],
+      [{ icon: '🚇', tag: '지하철', title: '4호선 산본역', description: '도보 5분' }],
+    );
+    expect(jobs.appendRows).toHaveBeenCalledWith('onchurch_banners', 3, ['image_url'], [{ title: '옛교회', image_url: 'https://s3/main1.jpg' }]);
+    expect(imports.markImported).toHaveBeenCalledWith(3, sourceKey('http://old.church.kr/main1.jpg'), 'banner', 0);
     expect(jobs.upsertPastor).toHaveBeenCalledWith(3, '홍길동', '환영합니다.');
     expect(jobs.appendWorships).toHaveBeenCalledWith(3, RESULT.info.worships);
     expect(imports.insertSermon).toHaveBeenCalledWith({
@@ -190,7 +214,7 @@ describe('OnchurchSiteImportUseCase', () => {
     ]);
     expect(imports.markImported).toHaveBeenCalledWith(3, sourceKey('http://old.church.kr/s/1'), 'sermon', 101);
     expect(jobs.markApplied).toHaveBeenCalledWith(7, {
-      info: ['address', 'phone', 'pastor', 'worships'],
+      info: ['address', 'phone', 'tagline', 'pastor', 'worships', 'vision', 'history', 'staff', 'directions', 'banners'],
       sermons: 1,
       notices: 1,
       galleries: 1,
@@ -198,13 +222,14 @@ describe('OnchurchSiteImportUseCase', () => {
       failed: 0,
       errors: [],
     }); // 들어간 내용의 페이지를 켜고 추천(베스트) 섹션 디자인으로
-    expect(jobs.openPages).toHaveBeenCalledWith(3, ['sermons', 'notices', 'gallery', 'about', 'worship'], {
+    expect(jobs.openPages).toHaveBeenCalledWith(3, ['sermons', 'notices', 'gallery', 'about', 'worship', 'about-vision', 'about-history', 'about-staff'], {
       sermons: 'magazine',
       news: 'modern',
       gallery: 'magazine',
       pastor: 'modern',
       worship: 'modern',
       visit: 'modern',
+      banner: 'modern',
     });
   });
 
@@ -218,5 +243,14 @@ describe('OnchurchSiteImportUseCase', () => {
     expect(imports.insertGalleryItems).not.toHaveBeenCalled();
     expect(jobs.markApplied).toHaveBeenCalledWith(7, { info: [], sermons: 0, notices: 0, galleries: 0, skipped: 2, failed: 1, errors: ['성탄 예배: db'] });
     expect(jobs.openPages).toHaveBeenCalledWith(3, [], {});
+  });
+});
+
+describe('transportIcon', () => {
+  it('교통편 종류에 맞는 아이콘', () => {
+    expect(transportIcon('지하철')).toBe('🚇');
+    expect(transportIcon('버스')).toBe('🚌');
+    expect(transportIcon('주차')).toBe('🚗');
+    expect(transportIcon('기타')).toBeNull();
   });
 });

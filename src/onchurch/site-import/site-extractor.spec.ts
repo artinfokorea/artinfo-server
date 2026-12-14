@@ -37,6 +37,7 @@ function setup(gptAnswers?: ((system: string, user: string) => Record<string, un
       if (system === PLAN_PROMPT) {
         return Promise.resolve({
           infoLinks: [1, 99],
+          banners: [1, 1, 50],
           boards: [
             { link: 2, type: 'sermon', name: '주일설교' },
             { link: 3, type: 'gallery', name: '교회앨범' },
@@ -53,6 +54,11 @@ function setup(gptAnswers?: ((system: string, user: string) => Record<string, un
           pastorName: '홍길동',
           pastorGreeting: null,
           worships: [{ name: '주일 예배', time: '주일 오전 11:00', place: null }, { name: '시간 없음' }],
+          tagline: '말씀으로 서는 교회',
+          visions: [{ title: '예배', description: '하나님께 드리는 예배' }, { description: '제목 없음' }],
+          histories: [{ year: 2012, title: '교회 설립' }],
+          transportations: [{ tag: '지하철', title: '4호선 산본역', description: '도보 5분' }, { title: '종류 없음' }],
+          staffs: [{ name: '김전도', role: '전도사' }],
         });
       }
       if (system === LIST_PROMPT && user.startsWith('게시판: 주일설교')) {
@@ -84,6 +90,16 @@ describe('SiteExtractor', () => {
       pastorName: '홍길동',
       pastorGreeting: null,
       worships: [{ name: '주일 예배', time: '주일 오전 11:00', place: null, daily: false }],
+      tagline: '말씀으로 서는 교회',
+      visions: [{ title: '예배', description: '하나님께 드리는 예배' }],
+      histories: [{ year: '2012', title: '교회 설립', description: null }],
+      transportations: [
+        { tag: '지하철', title: '4호선 산본역', description: '도보 5분' },
+        { tag: '기타', title: '종류 없음', description: null },
+      ],
+      staffs: [{ name: '김전도', role: '전도사' }],
+      // 홈 사진 목록 1번(main.jpg), 겹친 번호·없는 번호는 버린다
+      banners: ['http://old.church.kr/img/main.jpg'],
     });
     expect(r.boards).toEqual([
       { type: 'sermon', name: '주일설교', url: 'http://old.church.kr/sermon/list.php', count: 2 },
