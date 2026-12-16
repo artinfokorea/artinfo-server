@@ -70,7 +70,9 @@ export class OnchurchSendBulkAlimtalkUseCase {
     // 내역에는 번호마다 다를 수 있는 자리를 변수 표기 그대로 남긴다.
     const logText = renderAlimtalk(
       live.content,
-      Object.fromEntries(live.variables.filter(name => !perPhoneNames.has(name) && value(params.variables[name])).map(name => [name, value(params.variables[name])])),
+      Object.fromEntries(
+        live.variables.filter(name => !perPhoneNames.has(name) && value(params.variables[name])).map(name => [name, value(params.variables[name])]),
+      ),
     );
 
     const seen = new Set<string>();
@@ -84,7 +86,12 @@ export class OnchurchSendBulkAlimtalkUseCase {
 
     const lacking = candidates
       .filter(c => c.valid)
-      .map(c => ({ phone: c.phone, names: Object.entries(variablesFor(c.phone)).filter(([, v]) => !v).map(([name]) => name) }))
+      .map(c => ({
+        phone: c.phone,
+        names: Object.entries(variablesFor(c.phone))
+          .filter(([, v]) => !v)
+          .map(([name]) => name),
+      }))
       .filter(c => c.names.length > 0);
     if (lacking.length > 0) {
       throw new BadRequestException(`변수 값이 없는 번호가 있습니다: ${lacking.map(c => `${c.phone}(${c.names.join(', ')})`).join(', ')}`);
