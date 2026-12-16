@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { createHmac, randomBytes } from 'crypto';
 import CoolsmsMessageService from 'coolsms-node-sdk';
 import * as Sharp from 'sharp';
 import { UploadImageIsNotValid } from '@/system/exception/system.exception';
@@ -12,6 +13,16 @@ import * as moment from 'moment/moment';
 import { AwsS3Service } from '@/aws/s3/aws-s3.service';
 import { AwsSesService } from '@/aws/ses/aws-ses.service';
 import { RedisRepository } from '@/common/redis/redis-repository.service';
+
+// CoolSMS 에 등록된 카카오 알림톡 템플릿(검수 상태 포함).
+export type KakaoAlimtalkTemplate = {
+  templateId: string;
+  name: string;
+  content: string;
+  variables: string[];
+  status: string;
+  channelId: string;
+};
 
 export type ImageMeta = {
   hash: string;
@@ -97,6 +108,30 @@ export class SystemService {
         adFlag: false,
       },
     } as any);
+  }
+
+  // CoolSMS 에서 알림톡 템플릿을 조회한다. 없는 템플릿(404)이거나 ID 형식이 틀리면(400) null.
+  async getKakaoAlimtalkTemplate(templateId: string): Promise<KakaoAlimtalkTemplate | null> {
+    const date = new Date().toISOString();
+    const salt = randomBytes(16).toString('hex');
+    const signature = createHmac('sha256', process.env['COOL_SMS_SECRET_KEY']!)
+      .update(date + salt)
+      .digest('hex');
+    const res = await fetch(`https://api.coolsms.co.kr/kakao/v2/templates/${encodeURIComponent(templateId)}`, {
+      headers: { Authorization: `HMAC-SHA256 apiKey=${process.env['COOL_SMS_API_KEY']}, date=${date}, salt=${salt}, signature=${signature}` },
+    });
+    if (res.status === 404 || res.status === 400) return null;
+    if (!res.ok) throw new Error(`CoolSMS 템플릿 조회 실패 (${res.status})`);
+    const body = (await res.json()) as any;
+    if (!body?.templateId) return null;
+    return {
+      templateId: body.templateId,
+      name: body.name ?? '',
+      content: body.content ?? '',
+      variables: Array.isArray(body.variables) ? body.variables.map((v: { name: string }) => v.name) : [],
+      status: body.status ?? '',
+      channelId: body.channelId ?? '',
+    };
   }
 
   async getUploadImageMetaOrThrow(uploadFile: UploadFile, compress: boolean): Promise<ImageMeta> {

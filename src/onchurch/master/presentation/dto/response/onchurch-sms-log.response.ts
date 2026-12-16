@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { OnchurchSmsLog, OnchurchSmsRecipientStatus } from '@/onchurch/master/domain/entity/onchurch-sms-log.entity';
+import { OnchurchMessageChannel, OnchurchSmsLog, OnchurchSmsRecipientStatus } from '@/onchurch/master/domain/entity/onchurch-sms-log.entity';
 
 class SmsLogRecipientResult {
   @ApiProperty({ type: String }) phone: string;
@@ -9,6 +9,7 @@ class SmsLogRecipientResult {
 
 export class OnchurchSmsLogResponse {
   @ApiProperty({ type: Number }) id: number;
+  @ApiProperty({ type: String, enum: ['sms', 'alimtalk'], description: '발송 수단 (문자/알림톡)' }) channel: OnchurchMessageChannel;
   @ApiProperty({ type: Number, description: '발송한 마스터 계정 ID' }) senderId: number;
   @ApiProperty({ type: String, description: '발송한 마스터 이름' }) senderName: string;
   @ApiProperty({ type: String, description: '문자 제목' }) subject: string;
@@ -22,6 +23,7 @@ export class OnchurchSmsLogResponse {
 
   constructor(log: OnchurchSmsLog) {
     this.id = log.id;
+    this.channel = log.channel ?? 'sms';
     this.senderId = log.senderId;
     this.senderName = log.senderName;
     this.subject = log.subject;

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { IOnchurchSmsLogRepository } from '@/onchurch/master/domain/repository/onchurch-sms-log.repository.interface';
-import { OnchurchSmsLog, OnchurchSmsRecipientResult } from '@/onchurch/master/domain/entity/onchurch-sms-log.entity';
+import { OnchurchMessageChannel, OnchurchSmsLog, OnchurchSmsRecipientResult } from '@/onchurch/master/domain/entity/onchurch-sms-log.entity';
 import { PagingItems } from '@/common/type/type';
 
 @Injectable()
@@ -13,6 +13,7 @@ export class OnchurchSmsLogRepository implements IOnchurchSmsLogRepository {
   ) {}
 
   async create(params: {
+    channel: OnchurchMessageChannel;
     senderId: number;
     senderName: string;
     subject: string;

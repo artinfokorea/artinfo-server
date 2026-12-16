@@ -6,6 +6,9 @@ import { BaseEntity, Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } 
 //  - excluded: 발송 전 검증에서 제외 (번호 형식 오류 등)
 export type OnchurchSmsRecipientStatus = 'sent' | 'failed' | 'excluded';
 
+// 발송 수단. 문자(sms)와 카카오 알림톡(alimtalk) 내역을 한 테이블에 남긴다.
+export type OnchurchMessageChannel = 'sms' | 'alimtalk';
+
 export type OnchurchSmsRecipientResult = {
   phone: string;
   status: OnchurchSmsRecipientStatus;
@@ -16,6 +19,9 @@ export type OnchurchSmsRecipientResult = {
 export class OnchurchSmsLog extends BaseEntity {
   @PrimaryGeneratedColumn('increment', { name: 'id' })
   id: number;
+
+  @Column({ type: 'varchar', name: 'channel', default: 'sms' })
+  channel: OnchurchMessageChannel;
 
   @Column({ type: 'int', name: 'sender_id' })
   senderId: number;

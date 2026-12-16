@@ -13,6 +13,18 @@ import {
   OnchurchDeleteEmailTemplateUseCase,
 } from '@/onchurch/master/application/usecase/onchurch-email-template.usecase';
 import { OnchurchSendBulkSmsUseCase } from '@/onchurch/master/application/usecase/onchurch-send-bulk-sms.usecase';
+import { OnchurchSendBulkAlimtalkUseCase } from '@/onchurch/master/application/usecase/onchurch-send-bulk-alimtalk.usecase';
+import {
+  OnchurchCreateAlimtalkTemplateUseCase,
+  OnchurchListAlimtalkTemplatesUseCase,
+  OnchurchDeleteAlimtalkTemplateUseCase,
+} from '@/onchurch/master/application/usecase/onchurch-alimtalk-template.usecase';
+import { OnchurchSendBulkAlimtalkRequest } from '@/onchurch/master/presentation/dto/request/onchurch-send-bulk-alimtalk.request';
+import { OnchurchCreateAlimtalkTemplateRequest } from '@/onchurch/master/presentation/dto/request/onchurch-create-alimtalk-template.request';
+import {
+  OnchurchAlimtalkTemplateListResponse,
+  OnchurchAlimtalkTemplateResponse,
+} from '@/onchurch/master/presentation/dto/response/onchurch-alimtalk-template.response';
 import { OnchurchListSmsLogsUseCase } from '@/onchurch/master/application/usecase/onchurch-list-sms-logs.usecase';
 import {
   OnchurchCreateSmsTemplateUseCase,
@@ -87,6 +99,10 @@ export class OnchurchMasterController {
     private readonly createSmsTemplateUseCase: OnchurchCreateSmsTemplateUseCase,
     private readonly listSmsTemplatesUseCase: OnchurchListSmsTemplatesUseCase,
     private readonly deleteSmsTemplateUseCase: OnchurchDeleteSmsTemplateUseCase,
+    private readonly sendBulkAlimtalkUseCase: OnchurchSendBulkAlimtalkUseCase,
+    private readonly createAlimtalkTemplateUseCase: OnchurchCreateAlimtalkTemplateUseCase,
+    private readonly listAlimtalkTemplatesUseCase: OnchurchListAlimtalkTemplatesUseCase,
+    private readonly deleteAlimtalkTemplateUseCase: OnchurchDeleteAlimtalkTemplateUseCase,
     private readonly listChurchesUseCase: OnchurchListChurchesUseCase,
     private readonly updateChurchPaidUntilUseCase: OnchurchUpdateChurchPaidUntilUseCase,
     private readonly updateChurchNaverVerificationUseCase: OnchurchUpdateChurchNaverVerificationUseCase,
@@ -200,6 +216,49 @@ export class OnchurchMasterController {
   @RestApiDelete(OkResponse, { path: '/sms-templates/:id', description: '문자 템플릿 삭제', auth: [USER_TYPE.CLIENT] })
   async deleteSmsTemplate(@AuthSignature() signature: UserSignature, @Param('id', ParseIntPipe) id: number) {
     await this.deleteSmsTemplateUseCase.execute(signature.id, id);
+    return new OkResponse();
+  }
+
+  @RestApiPost(OnchurchBulkSmsResultResponse, {
+    path: '/alimtalk',
+    description: '마스터 전용 알림톡 발송 (내역은 문자 발송 내역에 함께 기록)',
+    auth: [USER_TYPE.CLIENT],
+  })
+  async sendBulkAlimtalk(@AuthSignature() signature: UserSignature, @Body() request: OnchurchSendBulkAlimtalkRequest) {
+    const result = await this.sendBulkAlimtalkUseCase.execute(signature.id, {
+      templateRowId: request.templateId,
+      variables: request.variables ?? {},
+      recipients: request.recipients,
+    });
+    return new OnchurchBulkSmsResultResponse(result);
+  }
+
+  @RestApiGet(OnchurchAlimtalkTemplateListResponse, {
+    path: '/alimtalk-templates',
+    description: '알림톡 템플릿 목록 (CoolSMS 본문·검수 상태 포함)',
+    auth: [USER_TYPE.CLIENT],
+  })
+  async listAlimtalkTemplates(@AuthSignature() signature: UserSignature) {
+    const templates = await this.listAlimtalkTemplatesUseCase.execute(signature.id);
+    return new OnchurchAlimtalkTemplateListResponse(templates);
+  }
+
+  @RestApiPost(OnchurchAlimtalkTemplateResponse, {
+    path: '/alimtalk-templates',
+    description: '알림톡 템플릿 저장 (제목 + CoolSMS 템플릿 ID)',
+    auth: [USER_TYPE.CLIENT],
+  })
+  async createAlimtalkTemplate(@AuthSignature() signature: UserSignature, @Body() request: OnchurchCreateAlimtalkTemplateRequest) {
+    const template = await this.createAlimtalkTemplateUseCase.execute(signature.id, {
+      title: request.title.trim(),
+      templateId: request.templateId.trim(),
+    });
+    return new OnchurchAlimtalkTemplateResponse(template);
+  }
+
+  @RestApiDelete(OkResponse, { path: '/alimtalk-templates/:id', description: '알림톡 템플릿 삭제', auth: [USER_TYPE.CLIENT] })
+  async deleteAlimtalkTemplate(@AuthSignature() signature: UserSignature, @Param('id', ParseIntPipe) id: number) {
+    await this.deleteAlimtalkTemplateUseCase.execute(signature.id, id);
     return new OkResponse();
   }
 

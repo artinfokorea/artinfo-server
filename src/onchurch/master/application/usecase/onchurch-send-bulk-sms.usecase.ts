@@ -19,7 +19,7 @@ export function smsByteLength(text: string): number {
 }
 
 // 숫자만 추출한 뒤 국내 휴대폰 번호 형식인지 검증한다.
-function normalizePhone(raw: string): { phone: string; valid: boolean } {
+export function normalizePhone(raw: string): { phone: string; valid: boolean } {
   const digits = (raw ?? '').replace(/[^0-9]/g, '');
   const valid = /^01[016789][0-9]{7,8}$/.test(digits);
   return { phone: digits || (raw ?? '').trim(), valid };
@@ -84,6 +84,7 @@ export class OnchurchSendBulkSmsUseCase {
 
     // 발송 내역 기록 — 누구에게 어떤 내용을 보냈고 각 번호가 성공/제외/실패였는지 저장
     await this.smsLogRepository.create({
+      channel: 'sms',
       senderId: user.id,
       senderName: user.name,
       subject: params.subject,

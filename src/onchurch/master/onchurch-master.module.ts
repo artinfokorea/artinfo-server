@@ -18,6 +18,15 @@ import {
   OnchurchDeleteEmailTemplateUseCase,
 } from '@/onchurch/master/application/usecase/onchurch-email-template.usecase';
 import { OnchurchSendBulkSmsUseCase } from '@/onchurch/master/application/usecase/onchurch-send-bulk-sms.usecase';
+import { OnchurchSendBulkAlimtalkUseCase } from '@/onchurch/master/application/usecase/onchurch-send-bulk-alimtalk.usecase';
+import {
+  OnchurchCreateAlimtalkTemplateUseCase,
+  OnchurchListAlimtalkTemplatesUseCase,
+  OnchurchDeleteAlimtalkTemplateUseCase,
+} from '@/onchurch/master/application/usecase/onchurch-alimtalk-template.usecase';
+import { OnchurchAlimtalkTemplate } from '@/onchurch/master/domain/entity/onchurch-alimtalk-template.entity';
+import { ONCHURCH_ALIMTALK_TEMPLATE_REPOSITORY } from '@/onchurch/master/domain/repository/onchurch-alimtalk-template.repository.interface';
+import { OnchurchAlimtalkTemplateRepository } from '@/onchurch/master/infrastructure/repository/onchurch-alimtalk-template.repository';
 import { OnchurchListSmsLogsUseCase } from '@/onchurch/master/application/usecase/onchurch-list-sms-logs.usecase';
 import {
   OnchurchCreateSmsTemplateUseCase,
@@ -67,7 +76,16 @@ import { OnchurchDashboardRepository } from '@/onchurch/master/infrastructure/re
     OnchurchUserModule,
     OnchurchChurchModule,
     SystemModule,
-    TypeOrmModule.forFeature([OnchurchEmailLog, OnchurchEmailTemplate, OnchurchSmsLog, OnchurchSmsTemplate, OnchurchChurch, OnchurchUser, OnchurchLedgerEntry]),
+    TypeOrmModule.forFeature([
+      OnchurchEmailLog,
+      OnchurchEmailTemplate,
+      OnchurchSmsLog,
+      OnchurchSmsTemplate,
+      OnchurchAlimtalkTemplate,
+      OnchurchChurch,
+      OnchurchUser,
+      OnchurchLedgerEntry,
+    ]),
     BullModule.registerQueue({ name: ONCHURCH_BULK_EMAIL_QUEUE }),
   ],
   controllers: [OnchurchMasterController],
@@ -85,6 +103,10 @@ import { OnchurchDashboardRepository } from '@/onchurch/master/infrastructure/re
     OnchurchCreateSmsTemplateUseCase,
     OnchurchListSmsTemplatesUseCase,
     OnchurchDeleteSmsTemplateUseCase,
+    OnchurchSendBulkAlimtalkUseCase,
+    OnchurchCreateAlimtalkTemplateUseCase,
+    OnchurchListAlimtalkTemplatesUseCase,
+    OnchurchDeleteAlimtalkTemplateUseCase,
     OnchurchListChurchesUseCase,
     OnchurchUpdateChurchPaidUntilUseCase,
     OnchurchUpdateChurchNaverVerificationUseCase,
@@ -104,6 +126,7 @@ import { OnchurchDashboardRepository } from '@/onchurch/master/infrastructure/re
     { provide: ONCHURCH_EMAIL_TEMPLATE_REPOSITORY, useClass: OnchurchEmailTemplateRepository },
     { provide: ONCHURCH_SMS_LOG_REPOSITORY, useClass: OnchurchSmsLogRepository },
     { provide: ONCHURCH_SMS_TEMPLATE_REPOSITORY, useClass: OnchurchSmsTemplateRepository },
+    { provide: ONCHURCH_ALIMTALK_TEMPLATE_REPOSITORY, useClass: OnchurchAlimtalkTemplateRepository },
     { provide: ONCHURCH_CHURCH_OVERVIEW_REPOSITORY, useClass: OnchurchChurchOverviewRepository },
     { provide: ONCHURCH_LEDGER_REPOSITORY, useClass: OnchurchLedgerRepository },
     { provide: ONCHURCH_DASHBOARD_REPOSITORY, useClass: OnchurchDashboardRepository },
