@@ -9,6 +9,7 @@ import { OnchurchSignupWithChurchCommand } from '@/onchurch/auth/application/com
 import { OnchurchPhoneNotVerified, OnchurchUserIdAlreadyExist } from '@/onchurch/auth/domain/exception/onchurch-auth.exception';
 import { RedisRepository } from '@/common/redis/redis-repository.service';
 import { SystemService } from '@/system/service/system.service';
+import { sendOnchurchSignupAlimtalk } from '@/onchurch/alimtalk/onchurch-alimtalk';
 import { OnchurchUpsertMyChurchUseCase } from '@/onchurch/church/application/usecase/onchurch-upsert-my-church.usecase';
 import { OnchurchPublishMyChurchUseCase } from '@/onchurch/church/application/usecase/onchurch-publish-my-church.usecase';
 import { OnchurchApplyReferralCodeUseCase } from '@/onchurch/church/application/usecase/onchurch-referral.usecase';
@@ -20,8 +21,6 @@ import { OnchurchWorshipServiceWriteCommand } from '@/onchurch/worship/applicati
 
 import { ONCHURCH_CHURCH_REPOSITORY, IOnchurchChurchRepository } from '@/onchurch/church/domain/repository/onchurch-church.repository.interface';
 import { RECOMMENDED_SITE_DESIGN, RECOMMENDED_SITE_TEMPLATE } from '@/onchurch/church/application/service/onchurch-site-design';
-
-const WELCOME_SMS_SUBJECT = '[온교회] 가입을 환영합니다';
 
 // 신규 교회의 기본 활성 페이지 — 관리자 첫 저장 시 전부 ON 되는 것과 동일하게 맞춘다.
 const DEFAULT_ENABLED_PAGES = [
@@ -134,11 +133,16 @@ export class OnchurchSignupWithChurchUseCase {
 
     const user = await this.userRepository.findOneOrThrowById(userId);
 
-    // 가입자 본인에게 아이디·임시비밀번호를 문자로 발송한다. 실패해도 가입은 통과시킨다.
+    // 가입자 본인에게 아이디·임시비밀번호를 알림톡으로 발송한다(실패 시 문자 대체). 실패해도 가입은 통과시킨다.
     try {
-      await this.systemService.sendSMS(user.phone, this.buildWelcomeSms(user.loginId, tempPassword), WELCOME_SMS_SUBJECT);
+      await sendOnchurchSignupAlimtalk(this.systemService, {
+        phone: user.phone,
+        churchName: command.churchName,
+        loginId: user.loginId,
+        password: tempPassword,
+      });
     } catch (err) {
-      this.logger.error(`가입 환영 문자 발송 실패: userId=${user.id}`, err as any);
+      this.logger.error(`가입 안내 알림톡·문자 발송 실패: userId=${user.id}`, err as any);
     }
 
     return await this.authRepository.create({ userId: user.id }, user);
@@ -197,35 +201,5 @@ export class OnchurchSignupWithChurchUseCase {
     let pw = '';
     for (let i = 0; i < 10; i += 1) pw += charset[randomInt(charset.length)];
     return pw;
-  }
-
-  private buildWelcomeSms(loginId: string, tempPassword: string): string {
-    return `안녕하세요. 온교회입니다.
-
-온교회에 가입해 주셔서 감사합니다!
-
-온교회는 많은 목사님들께서 직접 쉽고 빠르게 홈페이지를 구축하여 사용하고 있는 서비스입니다. 전문 지식이 없어도 누구나 손쉽게 시작하실 수 있습니다.
-
-지금부터 7일 무료체험으로 교회 홈페이지 제작과 성도 관리 기능을 모두 이용해 보세요.
-
-홈페이지는 약 5분이면 우리 교회에 맞게 완성할 수 있습니다.
-
-▶ 로그인 정보
-· 아이디: ${loginId}
-· 임시 비밀번호: ${tempPassword}
-로그인 후 마이페이지에서 비밀번호를 변경해 주세요.
-
-▶ 관리자 페이지 (홈페이지 꾸미기·성도 관리)
-https://everychurch.co.kr/admin
-※ 관리자 페이지는 컴퓨터(PC)에서 이용하시는 것을 권장합니다.
-
-▶ 우리 교회 홈페이지
-https://${loginId}.everychurch.co.kr
-
-이용 중 궁금한 점이나 도움이 필요하시면 언제든 편하게 문의해 주세요.
-http://pf.kakao.com/_slJXX/chat
-
-감사합니다.
-온교회 드림`;
   }
 }

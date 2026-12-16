@@ -32,7 +32,7 @@ function makeUseCase(failAt?: 'church' | 'pastor' | 'worship' | 'publish') {
   };
   const authRepository = { create: jest.fn().mockResolvedValue({ accessToken: 'a' }) };
   const redisRepository = { getByKey: jest.fn().mockResolvedValue('1'), delete: jest.fn().mockResolvedValue(undefined) };
-  const systemService = { sendSMS: jest.fn().mockResolvedValue(undefined) };
+  const systemService = { sendSMS: jest.fn().mockResolvedValue(undefined), sendAlimtalk: jest.fn().mockResolvedValue(undefined) };
   const upsertChurch = { execute: fail('church') };
   const publish = { execute: fail('publish') };
   const pastor = { execute: fail('pastor') };
@@ -60,6 +60,7 @@ describe('OnchurchSignupWithChurchUseCase — 중간 실패 시 정리', () => {
     await expect(useCase.execute(makeCommand())).rejects.toThrow(`${step} 실패`);
     expect(userRepository.purgeFailedSignup).toHaveBeenCalledWith(NEW_USER_ID);
     expect(systemService.sendSMS).not.toHaveBeenCalled();
+    expect(systemService.sendAlimtalk).not.toHaveBeenCalled();
   });
 
   it('실패하면 휴대폰 인증 표시를 지우지 않는다 (다시 인증 없이 재시도)', async () => {
@@ -96,5 +97,44 @@ describe('OnchurchSignupWithChurchUseCase — 중간 실패 시 정리', () => {
     const { useCase, userRepository } = makeUseCase('pastor');
     userRepository.purgeFailedSignup.mockRejectedValue(new Error('정리 실패'));
     await expect(useCase.execute(makeCommand())).rejects.toThrow('pastor 실패');
+  });
+});
+
+describe('OnchurchSignupWithChurchUseCase — 가입 안내 알림톡', () => {
+  it('가입이 끝나면 문자 대신 회원가입 알림톡을 교회명·아이디·임시비밀번호로 보낸다', async () => {
+    const { useCase, systemService } = makeUseCase();
+    await useCase.execute(makeCommand());
+
+    expect(systemService.sendSMS).not.toHaveBeenCalled();
+    expect(systemService.sendAlimtalk).toHaveBeenCalledTimes(1);
+    const [to, templateId, variables, options] = systemService.sendAlimtalk.mock.calls[0];
+    expect(to).toBe('01012345678');
+    expect(templateId).toBe('KA01TP261215115409421yFUxR00bW3D');
+    expect(variables['#{교회명}']).toBe('은혜교회');
+    expect(variables['#{아이디}']).toBe('grace');
+    expect(variables['#{비밀번호}']).toMatch(/^[A-Za-z0-9]{10}$/);
+    expect(options.pfId).toBe('KA01PF261215114020641DrWzaH9uF02');
+    expect(options.smsFallback).toBe(true);
+    expect(options.text).toContain('은혜교회, 온교회에 가입해 주셔서 감사합니다.');
+    expect(options.text).toContain(`· 비밀번호: ${variables['#{비밀번호}']}`);
+  });
+
+  it('알림톡 요청이 실패하면 같은 문구를 문자로 보낸다', async () => {
+    const { useCase, systemService } = makeUseCase();
+    systemService.sendAlimtalk.mockRejectedValue(new Error('알림톡 실패'));
+    await expect(useCase.execute(makeCommand())).resolves.toBeDefined();
+
+    expect(systemService.sendSMS).toHaveBeenCalledTimes(1);
+    const [to, text, subject] = systemService.sendSMS.mock.calls[0];
+    expect(to).toBe('01012345678');
+    expect(text).toContain('은혜교회, 온교회에 가입해 주셔서 감사합니다.');
+    expect(subject).toBe('[온교회] 가입을 환영합니다');
+  });
+
+  it('알림톡과 대체 문자가 모두 실패해도 가입은 성공한다', async () => {
+    const { useCase, systemService } = makeUseCase();
+    systemService.sendAlimtalk.mockRejectedValue(new Error('알림톡 실패'));
+    systemService.sendSMS.mockRejectedValue(new Error('문자 실패'));
+    await expect(useCase.execute(makeCommand())).resolves.toBeDefined();
   });
 });

@@ -82,16 +82,18 @@ export class SystemService {
     });
   }
 
-  async sendAlimtalk(to: string, templateId: string, variables: Record<string, string>) {
+  // options.pfId: 발신 채널(없으면 COOL_SMS_KAKAO_PF_ID).
+  // options.smsFallback: 카카오톡 미사용 등으로 알림톡이 실패하면 options.text 로 문자 대체 발송한다.
+  async sendAlimtalk(to: string, templateId: string, variables: Record<string, string>, options: { pfId?: string; text?: string; smsFallback?: boolean } = {}) {
     await this.messageService.sendOne({
       from: process.env['COOL_SMS_SENDER_NUMBER']!,
       to,
-      text: '알림톡 발송',
+      text: options.text ?? '알림톡 발송',
       kakaoOptions: {
-        pfId: process.env['COOL_SMS_KAKAO_PF_ID']!,
+        pfId: options.pfId ?? process.env['COOL_SMS_KAKAO_PF_ID']!,
         templateId,
         variables,
-        disableSms: true,
+        disableSms: !options.smsFallback,
         adFlag: false,
       },
     } as any);
