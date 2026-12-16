@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { ArrayNotEmpty, IsArray, IsInt, IsObject, IsString } from 'class-validator';
+import { ArrayNotEmpty, IsArray, IsInt, IsObject, IsOptional, IsString } from 'class-validator';
 
 export class OnchurchSendBulkAlimtalkRequest {
   @IsInt()
@@ -9,6 +9,16 @@ export class OnchurchSendBulkAlimtalkRequest {
   @IsObject()
   @ApiProperty({ type: Object, required: true, description: "템플릿 변수 값. 키는 '#{교회명}' 처럼 변수 표기 그대로", example: { '#{교회명}': '도양교회' } })
   variables: Record<string, string>;
+
+  @IsOptional()
+  @IsObject()
+  @ApiProperty({
+    type: Object,
+    required: false,
+    description: '번호별 변수 값(공통 값보다 우선). 키는 휴대폰 번호',
+    example: { '01012345678': { '#{교회명}': '성동교회' } },
+  })
+  recipientVariables?: Record<string, Record<string, string>>;
 
   @IsArray()
   @ArrayNotEmpty({ message: '수신자를 1명 이상 입력해주세요.' })

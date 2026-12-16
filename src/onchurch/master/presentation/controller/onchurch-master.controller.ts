@@ -228,6 +228,7 @@ export class OnchurchMasterController {
     const result = await this.sendBulkAlimtalkUseCase.execute(signature.id, {
       templateRowId: request.templateId,
       variables: request.variables ?? {},
+      recipientVariables: request.recipientVariables,
       recipients: request.recipients,
     });
     return new OnchurchBulkSmsResultResponse(result);

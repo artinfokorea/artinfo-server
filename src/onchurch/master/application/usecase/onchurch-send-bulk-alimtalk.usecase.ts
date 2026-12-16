@@ -26,9 +26,18 @@ export class OnchurchSendBulkAlimtalkUseCase {
     private readonly systemService: SystemService,
   ) {}
 
-  // 저장된 알림톡 템플릿으로 여러 번호에 같은 변수 값을 채워 보낸다.
+  // 저장된 알림톡 템플릿으로 여러 번호에 변수 값을 채워 보낸다. variables 는 모두에게 같은 값,
+  // recipientVariables 는 번호별 값(교회 목록에서 고른 번호마다 그 교회 이름 등)으로 공통 값보다 우선한다.
   // 카카오톡 미사용 등으로 알림톡이 실패하면 CoolSMS 가 같은 문구로 문자 대체 발송한다.
-  async execute(userId: number, params: { templateRowId: number; variables: Record<string, string>; recipients: string[] }): Promise<BulkSmsResult> {
+  async execute(
+    userId: number,
+    params: {
+      templateRowId: number;
+      variables: Record<string, string>;
+      recipientVariables?: Record<string, Record<string, string>>;
+      recipients: string[];
+    },
+  ): Promise<BulkSmsResult> {
     const user = await this.userRepository.findOneOrThrowById(userId);
     if (user.role !== ONCHURCH_USER_ROLE.MASTER) {
       throw new ForbiddenException('마스터 권한이 필요합니다.');
@@ -44,13 +53,25 @@ export class OnchurchSendBulkAlimtalkUseCase {
       throw new BadRequestException('카카오 검수 승인이 끝난 템플릿만 발송할 수 있습니다.');
     }
 
-    const missing = live.variables.filter(name => !(params.variables[name] ?? '').trim());
+    const value = (v: string | undefined) => (v ?? '').trim();
+    const perPhone = new Map<string, Record<string, string>>();
+    for (const [raw, vars] of Object.entries(params.recipientVariables ?? {})) {
+      perPhone.set(normalizePhone(raw).phone, vars ?? {});
+    }
+    const perPhoneNames = new Set([...perPhone.values()].flatMap(vars => Object.keys(vars).filter(name => value(vars[name]))));
+
+    const missing = live.variables.filter(name => !value(params.variables[name]) && !perPhoneNames.has(name));
     if (missing.length > 0) {
       throw new BadRequestException(`변수 값을 입력해주세요: ${missing.join(', ')}`);
     }
-    // 템플릿에 있는 변수만 보낸다.
-    const variables = Object.fromEntries(live.variables.map(name => [name, params.variables[name].trim()]));
-    const text = renderAlimtalk(live.content, variables);
+    // 템플릿에 있는 변수만 보낸다. 번호별 값이 공통 값보다 우선한다.
+    const variablesFor = (phone: string) =>
+      Object.fromEntries(live.variables.map(name => [name, value(perPhone.get(phone)?.[name]) || value(params.variables[name])]));
+    // 내역에는 번호마다 다를 수 있는 자리를 변수 표기 그대로 남긴다.
+    const logText = renderAlimtalk(
+      live.content,
+      Object.fromEntries(live.variables.filter(name => !perPhoneNames.has(name) && value(params.variables[name])).map(name => [name, value(params.variables[name])])),
+    );
 
     const seen = new Set<string>();
     const candidates: { phone: string; valid: boolean }[] = [];
@@ -59,6 +80,14 @@ export class OnchurchSendBulkAlimtalkUseCase {
       if (!normalized.phone || seen.has(normalized.phone)) continue;
       seen.add(normalized.phone);
       candidates.push(normalized);
+    }
+
+    const lacking = candidates
+      .filter(c => c.valid)
+      .map(c => ({ phone: c.phone, names: Object.entries(variablesFor(c.phone)).filter(([, v]) => !v).map(([name]) => name) }))
+      .filter(c => c.names.length > 0);
+    if (lacking.length > 0) {
+      throw new BadRequestException(`변수 값이 없는 번호가 있습니다: ${lacking.map(c => `${c.phone}(${c.names.join(', ')})`).join(', ')}`);
     }
 
     const results: OnchurchSmsRecipientResult[] = [];
@@ -73,6 +102,8 @@ export class OnchurchSendBulkAlimtalkUseCase {
         continue;
       }
       try {
+        const variables = variablesFor(c.phone);
+        const text = renderAlimtalk(live.content, variables);
         await this.systemService.sendAlimtalk(c.phone, live.templateId, variables, { pfId: live.channelId, text, smsFallback: true });
         results.push({ phone: c.phone, status: 'sent', reason: null });
         sent += 1;
@@ -89,7 +120,7 @@ export class OnchurchSendBulkAlimtalkUseCase {
       senderId: user.id,
       senderName: user.name,
       subject: row.title,
-      content: text,
+      content: logText,
       results,
       total,
       sent,

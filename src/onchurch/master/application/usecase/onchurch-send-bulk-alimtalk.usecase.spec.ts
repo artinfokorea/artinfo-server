@@ -89,4 +89,59 @@ describe('마스터 알림톡 대량 발송', () => {
     await useCase.execute(1, { templateRowId: 5, variables: { ...VARS, '#{엉뚱}': 'x' }, recipients: ['01012345678'] });
     expect(systemService.sendAlimtalk.mock.calls[0][2]).toEqual(VARS);
   });
+  describe('수신자별 변수(교회 목록에서 고른 번호마다 그 교회 이름)', () => {
+    const COMMON = { '#{시작일}': '2026-12-16', '#{종료일}': '2027-01-15' };
+
+    it('번호마다 자기 교회 이름으로 채워 보낸다. 키 번호의 하이픈은 무시한다', async () => {
+      const { useCase, systemService, smsLogRepository } = make();
+      await useCase.execute(1, {
+        templateRowId: 5,
+        variables: COMMON,
+        recipientVariables: { '010-1111-2222': { '#{교회명}': '도양교회' }, '01033334444': { '#{교회명}': '성동교회' } },
+        recipients: ['01011112222', '010-3333-4444'],
+      });
+
+      expect(systemService.sendAlimtalk).toHaveBeenNthCalledWith(
+        1,
+        '01011112222',
+        'KA01TP_PAY_MONTH',
+        { '#{교회명}': '도양교회', '#{시작일}': '2026-12-16', '#{종료일}': '2027-01-15' },
+        { pfId: 'KA01PF_CHANNEL', text: '도양교회의 이용료 입금이 확인되었습니다.\n· 이용기간: 2026-12-16 ~ 2027-01-15', smsFallback: true },
+      );
+      expect(systemService.sendAlimtalk).toHaveBeenNthCalledWith(
+        2,
+        '01033334444',
+        'KA01TP_PAY_MONTH',
+        { '#{교회명}': '성동교회', '#{시작일}': '2026-12-16', '#{종료일}': '2027-01-15' },
+        { pfId: 'KA01PF_CHANNEL', text: '성동교회의 이용료 입금이 확인되었습니다.\n· 이용기간: 2026-12-16 ~ 2027-01-15', smsFallback: true },
+      );
+      // 내역에는 번호마다 다른 자리를 변수 표기 그대로 남긴다
+      expect(smsLogRepository.create.mock.calls[0][0].content).toBe('#{교회명}의 이용료 입금이 확인되었습니다.\n· 이용기간: 2026-12-16 ~ 2027-01-15');
+    });
+
+    it('수신자별 값이 공통 값보다 우선한다', async () => {
+      const { useCase, systemService } = make();
+      await useCase.execute(1, {
+        templateRowId: 5,
+        variables: VARS,
+        recipientVariables: { '01011112222': { '#{교회명}': '성동교회' } },
+        recipients: ['01011112222', '01033334444'],
+      });
+      expect(systemService.sendAlimtalk.mock.calls[0][2]['#{교회명}']).toBe('성동교회');
+      expect(systemService.sendAlimtalk.mock.calls[1][2]['#{교회명}']).toBe('도양교회');
+    });
+
+    it('값이 없는 번호가 있으면 그 번호와 변수를 알려주고 아무에게도 보내지 않는다', async () => {
+      const { useCase, systemService } = make();
+      await expect(
+        useCase.execute(1, {
+          templateRowId: 5,
+          variables: COMMON,
+          recipientVariables: { '01011112222': { '#{교회명}': '도양교회' } },
+          recipients: ['01011112222', '01033334444'],
+        }),
+      ).rejects.toThrow('변수 값이 없는 번호가 있습니다: 01033334444(#{교회명})');
+      expect(systemService.sendAlimtalk).not.toHaveBeenCalled();
+    });
+  });
 });
