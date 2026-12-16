@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { OnchurchAuth } from '@/onchurch/auth/domain/entity/onchurch-auth.entity';
+import { OnchurchImpersonateUseCase } from '@/onchurch/auth/application/usecase/onchurch-impersonate.usecase';
 import { ONCHURCH_AUTH_REPOSITORY } from '@/onchurch/auth/domain/repository/onchurch-auth.repository.interface';
 import { OnchurchAuthRepository } from '@/onchurch/auth/infrastructure/repository/onchurch-auth.repository';
 import { OnchurchAuthController } from '@/onchurch/auth/presentation/controller/onchurch-auth.controller';
@@ -51,6 +52,7 @@ import { AwsSesService } from '@/aws/ses/aws-ses.service';
     OnchurchFindLoginIdsUseCase,
     OnchurchResetPasswordUseCase,
     OnchurchHandoffUseCase,
+    OnchurchImpersonateUseCase,
     OnchurchLogoutUseCase,
     { provide: ONCHURCH_AUTH_REPOSITORY, useClass: OnchurchAuthRepository },
     RedisRepository,

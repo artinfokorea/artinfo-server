@@ -2,6 +2,8 @@ import { BaseEntity, Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, U
 
 export interface OnchurchAuthCreator {
   userId: number;
+  /** 마스터가 이 교회 관리자 페이지에 대신 들어간 세션이면 그 마스터 id */
+  impersonatedBy?: number;
 }
 
 @Entity('onchurch_auths')
@@ -23,6 +25,9 @@ export class OnchurchAuth extends BaseEntity {
 
   @Column({ type: 'timestamp', name: 'refresh_token_expires_in' })
   refreshTokenExpiresIn: Date;
+
+  @Column({ type: 'int', name: 'impersonated_by', nullable: true })
+  impersonatedBy: number | null;
 
   @CreateDateColumn({ type: 'timestamp', name: 'created_at' })
   createdAt: Date;

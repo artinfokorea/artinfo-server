@@ -1,5 +1,5 @@
 import { RestApiController, RestApiPost, RestApiPut } from '@/common/decorator/rest-api';
-import { Body, Headers } from '@nestjs/common';
+import { Body, Headers, Param, ParseIntPipe } from '@nestjs/common';
 import { OnchurchSignupUseCase } from '@/onchurch/auth/application/usecase/onchurch-signup.usecase';
 import { OnchurchSignupWithChurchUseCase } from '@/onchurch/auth/application/usecase/onchurch-signup-with-church.usecase';
 import { OnchurchCheckLoginIdUseCase } from '@/onchurch/auth/application/usecase/onchurch-check-login-id.usecase';
@@ -28,6 +28,7 @@ import { OnchurchCheckLoginIdResponse } from '@/onchurch/auth/presentation/dto/r
 import { OkResponse } from '@/common/response/ok.response';
 import { OnchurchWithdrawUseCase } from '@/onchurch/auth/application/usecase/onchurch-withdraw.usecase';
 import { OnchurchWithdrawRequest } from '@/onchurch/auth/presentation/dto/request/onchurch-withdraw.request';
+import { OnchurchImpersonateUseCase } from '@/onchurch/auth/application/usecase/onchurch-impersonate.usecase';
 import { OnchurchHandoffUseCase } from '@/onchurch/auth/application/usecase/onchurch-handoff.usecase';
 import { OnchurchIssueHandoffRequest, OnchurchRedeemHandoffRequest } from '@/onchurch/auth/presentation/dto/request/onchurch-handoff.request';
 import { OnchurchHandoffResponse } from '@/onchurch/auth/presentation/dto/response/onchurch-handoff.response';
@@ -53,6 +54,7 @@ export class OnchurchAuthController {
     private readonly appLoginUseCase: OnchurchAppLoginUseCase,
     private readonly withdrawUseCase: OnchurchWithdrawUseCase,
     private readonly handoffUseCase: OnchurchHandoffUseCase,
+    private readonly impersonateUseCase: OnchurchImpersonateUseCase,
     private readonly logoutUseCase: OnchurchLogoutUseCase,
   ) {}
 
@@ -143,6 +145,15 @@ export class OnchurchAuthController {
     const { churchSlug, target, challenge, refreshToken } = request;
 
     return new OnchurchHandoffResponse(await this.handoffUseCase.issue({ userId: signature.id, churchSlug, target, challenge, refreshToken, origin }));
+  }
+
+  @RestApiPost(OnchurchAuthTokensResponse, {
+    path: '/impersonate/:churchId',
+    description: '마스터 전용 — 고른 교회의 관리자 페이지에 그 교회 대표 계정으로 들어가는 로그인 발급',
+    auth: [USER_TYPE.CLIENT],
+  })
+  async impersonate(@AuthSignature() signature: UserSignature, @Param('churchId', ParseIntPipe) churchId: number) {
+    return new OnchurchAuthTokensResponse(await this.impersonateUseCase.execute(signature.id, churchId));
   }
 
   @RestApiPost(OnchurchAuthTokensResponse, { path: '/handoffs/redeem', description: '온처치 로그인 연결 코드로 로그인' })

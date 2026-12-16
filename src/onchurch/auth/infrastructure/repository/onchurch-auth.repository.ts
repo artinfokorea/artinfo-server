@@ -30,6 +30,7 @@ export class OnchurchAuthRepository implements IOnchurchAuthRepository {
 
     return this.authRepository.save({
       userId: creator.userId,
+      impersonatedBy: creator.impersonatedBy ?? null,
       accessToken: accessToken.token,
       accessTokenExpiresIn: accessToken.expiresIn,
       refreshToken: refreshToken.token,

@@ -43,9 +43,15 @@ export class OnchurchChurchOverviewRepository implements IOnchurchChurchOverview
 
     const rows = await base()
       // 소유자(owner)의 마지막 세션 갱신 시각 = 마지막 접속(활동) 근사치.
-      // 로그인 시 onchurch_auths 행이 INSERT되고, 토큰 갱신 시 updated_at이 UPDATE된다.
+      // 로그인 시 onchurch_auths 행이 INSERT되고, 토큰 갱신 시 updated_at이 UPDATE된다. 마스터가 대신 들어간 세션은 뺀다.
       .leftJoin(
-        sub => sub.select('auth.user_id', 'user_id').addSelect('MAX(auth.updated_at)', 'last_activity').from(OnchurchAuth, 'auth').groupBy('auth.user_id'),
+        sub =>
+          sub
+            .select('auth.user_id', 'user_id')
+            .addSelect('MAX(auth.updated_at)', 'last_activity')
+            .from(OnchurchAuth, 'auth')
+            .where('auth.impersonated_by IS NULL')
+            .groupBy('auth.user_id'),
         'sess',
         'sess.user_id = church.owner_id',
       )
