@@ -46,6 +46,7 @@ export class OnchurchHistoryWriteCommand {
 
 export class OnchurchStaffWriteCommand {
   name: string;
+  groupName: string | null;
   role: string | null;
   area: string | null;
   photoUrl: string | null;
@@ -55,6 +56,7 @@ export class OnchurchStaffWriteCommand {
 
   constructor(p: {
     name: string;
+    groupName: string | null;
     role: string | null;
     area: string | null;
     photoUrl: string | null;
@@ -63,6 +65,7 @@ export class OnchurchStaffWriteCommand {
     sortOrder: number;
   }) {
     this.name = p.name;
+    this.groupName = p.groupName;
     this.role = p.role;
     this.area = p.area;
     this.photoUrl = p.photoUrl;

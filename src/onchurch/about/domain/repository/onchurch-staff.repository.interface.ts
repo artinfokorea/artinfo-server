@@ -4,6 +4,7 @@ export const ONCHURCH_STAFF_REPOSITORY = Symbol('ONCHURCH_STAFF_REPOSITORY');
 
 export interface OnchurchStaffWriteParams {
   name: string;
+  groupName: string | null;
   role: string | null;
   area: string | null;
   photoUrl: string | null;

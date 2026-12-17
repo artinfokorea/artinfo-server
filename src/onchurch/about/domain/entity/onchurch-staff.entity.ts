@@ -11,6 +11,9 @@ export class OnchurchStaff extends BaseEntity {
   @Column({ type: 'varchar', name: 'name', length: 80 })
   name: string;
 
+  @Column({ type: 'varchar', name: 'group_name', nullable: true, length: 80 })
+  groupName: string | null;
+
   @Column({ type: 'varchar', name: 'role', nullable: true, length: 80 })
   role: string | null;
 

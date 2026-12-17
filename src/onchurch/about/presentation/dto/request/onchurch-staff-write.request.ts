@@ -11,6 +11,11 @@ export class OnchurchStaffWriteRequest {
 
   @IsOptional()
   @MaxLength(80)
+  @ApiProperty({ type: String, required: false, description: '그룹(예: 교역자, 장로, 찬양팀)', nullable: true })
+  groupName: string | null;
+
+  @IsOptional()
+  @MaxLength(80)
   @ApiProperty({ type: String, required: false, description: '직책', nullable: true })
   role: string | null;
 
@@ -41,6 +46,7 @@ export class OnchurchStaffWriteRequest {
   toCommand(): OnchurchStaffWriteCommand {
     return new OnchurchStaffWriteCommand({
       name: this.name.trim(),
+      groupName: (this.groupName ?? '').trim() || null,
       role: (this.role ?? '').trim() || null,
       area: (this.area ?? '').trim() || null,
       photoUrl: (this.photoUrl ?? '').trim() || null,

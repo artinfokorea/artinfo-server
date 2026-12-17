@@ -60,6 +60,7 @@ export class OnchurchHistoryResponse {
 export class OnchurchStaffResponse {
   @ApiProperty({ type: Number }) id: number;
   @ApiProperty({ type: String }) name: string;
+  @ApiProperty({ type: String, nullable: true }) groupName: string | null;
   @ApiProperty({ type: String, nullable: true }) role: string | null;
   @ApiProperty({ type: String, nullable: true }) area: string | null;
   @ApiProperty({ type: String, nullable: true }) photoUrl: string | null;
@@ -70,6 +71,7 @@ export class OnchurchStaffResponse {
   constructor(s: OnchurchStaff) {
     this.id = s.id;
     this.name = s.name;
+    this.groupName = s.groupName;
     this.role = s.role;
     this.area = s.area;
     this.photoUrl = s.photoUrl;
