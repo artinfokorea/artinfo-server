@@ -84,15 +84,6 @@ export class SystemService {
     });
   }
 
-  async sendOnchurchVerificationNumber(to: string, verificationNumber: string) {
-    await this.messageService.sendOne({
-      from: process.env['COOL_SMS_SENDER_NUMBER']!,
-      to: to,
-      text: `[온교회] 인증 번호: ${verificationNumber}`,
-      autoTypeDetect: true,
-    });
-  }
-
   // options.pfId: 발신 채널(없으면 COOL_SMS_KAKAO_PF_ID).
   // options.smsFallback: 카카오톡 미사용 등으로 알림톡이 실패하면 options.text 로 문자 대체 발송한다.
   async sendAlimtalk(to: string, templateId: string, variables: Record<string, string>, options: { pfId?: string; text?: string; smsFallback?: boolean } = {}) {

@@ -21,6 +21,17 @@ export const ONCHURCH_ALIMTALK = {
       '관리자 페이지는 컴퓨터(PC)에서 이용하시면 더욱 편리하게 사용하실 수 있습니다.\n\n' +
       '해당 메시지는 온교회 회원가입을 완료하신 분께 발송되는 가입 안내 메시지입니다.',
   },
+  // 휴대폰 인증번호 안내 (변수: #{인증번호}), 버튼 없음
+  VERIFICATION: {
+    templateId: 'KA01TP261216131131124kYCE442SQsI',
+    content:
+      '[온교회] 인증번호 안내\n\n' +
+      '인증번호는 [#{인증번호}] 입니다.\n\n' +
+      '화면에 인증번호 6자리를 입력해 주세요.\n\n' +
+      '해당 메시지는 온교회에서 휴대폰 인증을 요청하신 고객님께 발송되는 인증번호 안내 메시지입니다.',
+    // 카카오톡을 안 쓰는 번호 등으로 문자 대체될 때는 장문(LMS) 대신 짧은 단문으로 보낸다.
+    smsText: '[온교회] 인증번호는 [#{인증번호}] 입니다.',
+  },
 } as const;
 
 export type OnchurchAlimtalkVariables = Record<string, string>;
@@ -52,5 +63,18 @@ export async function sendOnchurchSignupAlimtalk(
     await sender.sendAlimtalk(params.phone, templateId, variables, { pfId: ONCHURCH_KAKAO_PF_ID, text, smsFallback: true });
   } catch {
     await sender.sendSMS(params.phone, text, smsSubject);
+  }
+}
+
+// 휴대폰 인증번호 알림톡. 카카오톡 미사용 등으로 알림톡이 안 가면 CoolSMS 가 단문으로 대체 발송하고,
+// 알림톡 요청 자체가 실패하면 같은 단문을 직접 문자로 보낸다(둘 다 실패하면 에러를 던진다).
+export async function sendOnchurchVerificationAlimtalk(sender: AlimtalkSender, params: { phone: string; code: string }): Promise<void> {
+  const { templateId, smsText } = ONCHURCH_ALIMTALK.VERIFICATION;
+  const variables = { '#{인증번호}': params.code };
+  const text = renderAlimtalk(smsText, variables);
+  try {
+    await sender.sendAlimtalk(params.phone, templateId, variables, { pfId: ONCHURCH_KAKAO_PF_ID, text, smsFallback: true });
+  } catch {
+    await sender.sendSMS(params.phone, text, '[온교회] 인증번호');
   }
 }
