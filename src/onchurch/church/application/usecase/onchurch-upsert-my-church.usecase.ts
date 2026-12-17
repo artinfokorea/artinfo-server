@@ -57,6 +57,7 @@ export class OnchurchUpsertMyChurchUseCase {
       isLive: command.isLive,
       enabledPages: command.enabledPages,
       homeSectionOrder: command.homeSectionOrder,
+      aboutTabOrder: command.aboutTabOrder,
       homeQuickLinks: command.homeQuickLinks,
       homeCustomLink: command.homeCustomLink,
       siteLang: command.siteLang,

@@ -110,6 +110,7 @@ export class OnchurchChurchRepository implements IOnchurchChurchRepository {
         liveStartedAt,
         enabledPages: params.enabledPages,
         homeSectionOrder: params.homeSectionOrder,
+        ...(params.aboutTabOrder !== undefined ? { aboutTabOrder: params.aboutTabOrder } : {}),
         homeQuickLinks: params.homeQuickLinks,
         homeCustomLink: params.homeCustomLink,
         siteLang: params.siteLang,

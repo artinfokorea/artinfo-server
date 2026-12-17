@@ -84,6 +84,16 @@ export class OnchurchUpsertMyChurchRequest {
   @ApiProperty({
     type: [String],
     required: false,
+    description: '교회 소개 탭 순서. 보내지 않으면 기존 값 유지',
+    example: ['greeting', 'vision', 'history', 'staff'],
+  })
+  aboutTabOrder?: string[];
+
+  @IsOptional()
+  @ArrayType()
+  @ApiProperty({
+    type: [String],
+    required: false,
     description: "홈 '바로가기' 노출 항목(순서 포함). 비면 기본",
     example: ['worship', 'sermons', 'gallery', 'instagram'],
   })
@@ -122,6 +132,7 @@ export class OnchurchUpsertMyChurchRequest {
       isLive: this.isLive ?? false,
       enabledPages: this.enabledPages ?? [],
       homeSectionOrder: this.homeSectionOrder ?? [],
+      aboutTabOrder: this.aboutTabOrder,
       homeQuickLinks: this.homeQuickLinks ?? [],
       homeCustomLink: this.homeCustomLink
         ? { title: this.homeCustomLink.title.trim(), desc: this.homeCustomLink.desc.trim(), url: this.homeCustomLink.url.trim() }

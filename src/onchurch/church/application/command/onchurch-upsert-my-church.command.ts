@@ -17,6 +17,8 @@ export class OnchurchUpsertMyChurchCommand {
   isLive: boolean;
   enabledPages: string[];
   homeSectionOrder: string[];
+  // undefined 면 기존 값 유지(이 값을 모르는 저장 호출이 순서를 지우지 않도록)
+  aboutTabOrder?: string[];
   homeQuickLinks: string[];
   homeCustomLink: OnchurchHomeCustomLink | null;
   siteLang: string;
@@ -38,6 +40,7 @@ export class OnchurchUpsertMyChurchCommand {
     isLive: boolean;
     enabledPages: string[];
     homeSectionOrder: string[];
+    aboutTabOrder?: string[];
     homeQuickLinks: string[];
     homeCustomLink: OnchurchHomeCustomLink | null;
     siteLang: string;
@@ -58,6 +61,7 @@ export class OnchurchUpsertMyChurchCommand {
     this.isLive = params.isLive;
     this.enabledPages = params.enabledPages;
     this.homeSectionOrder = params.homeSectionOrder;
+    this.aboutTabOrder = params.aboutTabOrder;
     this.homeQuickLinks = params.homeQuickLinks;
     this.homeCustomLink = params.homeCustomLink;
     this.siteLang = params.siteLang;

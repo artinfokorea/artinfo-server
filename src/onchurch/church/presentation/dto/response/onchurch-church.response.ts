@@ -66,6 +66,9 @@ export class OnchurchChurchResponse {
   @ApiProperty({ type: [String], required: true, description: '홈페이지 섹션 노출 순서' })
   homeSectionOrder: string[];
 
+  @ApiProperty({ type: [String], required: true, description: '교회 소개 탭 순서. 비면 기본 순서' })
+  aboutTabOrder: string[];
+
   @ApiProperty({ type: [String], required: true, description: "홈 '바로가기' 노출 항목" })
   homeQuickLinks: string[];
 
@@ -134,6 +137,7 @@ export class OnchurchChurchResponse {
     this.liveStartedAt = church.liveStartedAt ? church.liveStartedAt.toISOString() : null;
     this.enabledPages = church.enabledPages ?? [];
     this.homeSectionOrder = church.homeSectionOrder ?? [];
+    this.aboutTabOrder = church.aboutTabOrder ?? [];
     this.homeQuickLinks = church.homeQuickLinks ?? [];
     this.homeCustomLink = church.homeCustomLink ?? null;
     this.siteLang = church.siteLang === 'en' ? 'en' : 'ko';

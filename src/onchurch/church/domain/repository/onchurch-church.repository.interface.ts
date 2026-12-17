@@ -20,6 +20,7 @@ export interface OnchurchChurchUpsertParams {
   isLive: boolean;
   enabledPages: string[];
   homeSectionOrder: string[];
+  aboutTabOrder?: string[];
   homeQuickLinks: string[];
   homeCustomLink: OnchurchHomeCustomLink | null;
   siteLang: string;
