@@ -11,6 +11,8 @@ export class OnchurchUpsertMyChurchCommand {
   representative: string | null;
   businessNo: string | null;
   logoUrl: string | null;
+  // undefined 면 기존 값을 유지한다(이 필드를 보내지 않는 저장 요청이 값을 지우지 않게).
+  brandImageUrl: string | null | undefined;
   youtubeUrl: string | null;
   instagramUrl: string | null;
   liveUrl: string | null;
@@ -32,6 +34,7 @@ export class OnchurchUpsertMyChurchCommand {
     representative: string | null;
     businessNo: string | null;
     logoUrl: string | null;
+    brandImageUrl?: string | null;
     youtubeUrl: string | null;
     instagramUrl: string | null;
     liveUrl: string | null;
@@ -52,6 +55,7 @@ export class OnchurchUpsertMyChurchCommand {
     this.representative = params.representative;
     this.businessNo = params.businessNo;
     this.logoUrl = params.logoUrl;
+    this.brandImageUrl = params.brandImageUrl;
     this.youtubeUrl = params.youtubeUrl;
     this.instagramUrl = params.instagramUrl;
     this.liveUrl = params.liveUrl;

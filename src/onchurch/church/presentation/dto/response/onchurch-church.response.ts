@@ -39,6 +39,9 @@ export class OnchurchChurchResponse {
   @ApiProperty({ type: String, required: false, nullable: true })
   logoUrl: string | null;
 
+  @ApiProperty({ type: String, required: false, nullable: true, description: '로고+교회 이름 가로형 이미지 URL' })
+  brandImageUrl: string | null;
+
   @ApiProperty({ type: String, required: false, nullable: true, description: '유튜브 채널 URL' })
   youtubeUrl: string | null;
 
@@ -125,6 +128,7 @@ export class OnchurchChurchResponse {
     this.representative = church.representative;
     this.businessNo = church.businessNo;
     this.logoUrl = church.logoUrl;
+    this.brandImageUrl = church.brandImageUrl ?? null;
     this.youtubeUrl = church.youtubeUrl;
     this.instagramUrl = church.instagramUrl;
     this.naverVerification = church.naverVerification;
