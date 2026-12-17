@@ -6,7 +6,7 @@ import {
 
 const MASTER = { id: 1, role: 'master' };
 const APPROVED = {
-  templateId: 'KA01TP261215115409421yFUxR00bW3D',
+  templateId: 'KA01TP261216081918315z4zorJ8NjGj',
   name: '회원가입-2',
   content: '#{교회명}, 온교회에 가입해 주셔서 감사합니다.',
   variables: ['#{교회명}'],
@@ -37,7 +37,7 @@ function make(role = 'master') {
 describe('알림톡 템플릿 저장', () => {
   it('마스터가 아니면 저장할 수 없다', async () => {
     const { create } = make('admin');
-    await expect(create.execute(1, { title: '가입', templateId: 'KA01TP261215115409421yFUxR00bW3D' })).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(create.execute(1, { title: '가입', templateId: 'KA01TP261216081918315z4zorJ8NjGj' })).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('CoolSMS 에 없는 템플릿 ID 는 저장하지 않는다', async () => {
@@ -51,8 +51,8 @@ describe('알림톡 템플릿 저장', () => {
 
   it('제목·템플릿 ID 를 저장하고 CoolSMS 의 본문·변수·승인 상태를 함께 돌려준다', async () => {
     const { create, templateRepository } = make();
-    const saved = await create.execute(1, { title: '가입 안내', templateId: 'KA01TP261215115409421yFUxR00bW3D' });
-    expect(templateRepository.create).toHaveBeenCalledWith({ ownerId: 1, title: '가입 안내', templateId: 'KA01TP261215115409421yFUxR00bW3D' });
+    const saved = await create.execute(1, { title: '가입 안내', templateId: 'KA01TP261216081918315z4zorJ8NjGj' });
+    expect(templateRepository.create).toHaveBeenCalledWith({ ownerId: 1, title: '가입 안내', templateId: 'KA01TP261216081918315z4zorJ8NjGj' });
     expect(saved.title).toBe('가입 안내');
     expect(saved.detail?.status).toBe('APPROVED');
     expect(saved.detail?.variables).toEqual(['#{교회명}']);
@@ -60,15 +60,15 @@ describe('알림톡 템플릿 저장', () => {
 
   it('같은 템플릿 ID 를 두 번 저장할 수 없다', async () => {
     const { create } = make();
-    await create.execute(1, { title: '가입 안내', templateId: 'KA01TP261215115409421yFUxR00bW3D' });
-    await expect(create.execute(1, { title: '또', templateId: 'KA01TP261215115409421yFUxR00bW3D' })).rejects.toBeInstanceOf(ConflictException);
+    await create.execute(1, { title: '가입 안내', templateId: 'KA01TP261216081918315z4zorJ8NjGj' });
+    await expect(create.execute(1, { title: '또', templateId: 'KA01TP261216081918315z4zorJ8NjGj' })).rejects.toBeInstanceOf(ConflictException);
   });
 });
 
 describe('알림톡 템플릿 목록', () => {
   it('CoolSMS 조회가 실패한 템플릿은 detail 을 null 로 두고 목록은 그대로 돌려준다', async () => {
     const { create, list, systemService } = make();
-    await create.execute(1, { title: '가입 안내', templateId: 'KA01TP261215115409421yFUxR00bW3D' });
+    await create.execute(1, { title: '가입 안내', templateId: 'KA01TP261216081918315z4zorJ8NjGj' });
     systemService.getKakaoAlimtalkTemplate.mockRejectedValue(new Error('network'));
     const items = await list.execute(1);
     expect(items).toHaveLength(1);

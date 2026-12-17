@@ -109,7 +109,7 @@ describe('OnchurchSignupWithChurchUseCase — 가입 안내 알림톡', () => {
     expect(systemService.sendAlimtalk).toHaveBeenCalledTimes(1);
     const [to, templateId, variables, options] = systemService.sendAlimtalk.mock.calls[0];
     expect(to).toBe('01012345678');
-    expect(templateId).toBe('KA01TP261215115409421yFUxR00bW3D');
+    expect(templateId).toBe('KA01TP261216081918315z4zorJ8NjGj');
     expect(variables['#{교회명}']).toBe('은혜교회');
     expect(variables['#{아이디}']).toBe('grace');
     expect(variables['#{비밀번호}']).toMatch(/^[A-Za-z0-9]{10}$/);

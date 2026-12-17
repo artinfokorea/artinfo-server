@@ -10,6 +10,6 @@ export class OnchurchCreateAlimtalkTemplateRequest {
 
   @NotBlank()
   @MaxLength(64)
-  @ApiProperty({ type: String, required: true, description: 'CoolSMS 알림톡 템플릿 ID', example: 'KA01TP261215115409421yFUxR00bW3D' })
+  @ApiProperty({ type: String, required: true, description: 'CoolSMS 알림톡 템플릿 ID', example: 'KA01TP261216081918315z4zorJ8NjGj' })
   templateId: string;
 }

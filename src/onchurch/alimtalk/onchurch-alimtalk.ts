@@ -8,7 +8,7 @@ export const ONCHURCH_KAKAO_PF_ID = 'KA01PF261215114020641DrWzaH9uF02';
 export const ONCHURCH_ALIMTALK = {
   // 회원가입 완료 (변수: #{교회명} #{아이디} #{비밀번호}), 버튼: 관리자 페이지
   SIGNUP: {
-    templateId: 'KA01TP261215115409421yFUxR00bW3D',
+    templateId: 'KA01TP261216081918315z4zorJ8NjGj',
     smsSubject: '[온교회] 가입을 환영합니다',
     content:
       '온교회 가입 완료\n\n' +
@@ -18,6 +18,7 @@ export const ONCHURCH_ALIMTALK = {
       '· 비밀번호: #{비밀번호}\n' +
       '로그인 후 마이페이지에서 비밀번호를 변경해 주세요.\n\n' +
       '가입일로부터 7일 동안 홈페이지 제작과 성도 관리 기능을 무료로 이용하실 수 있습니다.\n\n' +
+      '관리자 페이지는 컴퓨터(PC)에서 이용하시면 더욱 편리하게 사용하실 수 있습니다.\n\n' +
       '해당 메시지는 온교회 회원가입을 완료하신 분께 발송되는 가입 안내 메시지입니다.',
   },
 } as const;
