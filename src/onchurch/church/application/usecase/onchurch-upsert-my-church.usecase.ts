@@ -51,7 +51,6 @@ export class OnchurchUpsertMyChurchUseCase {
       representative: command.representative,
       businessNo: command.businessNo,
       logoUrl: command.logoUrl,
-      brandImageUrl: command.brandImageUrl,
       youtubeUrl: command.youtubeUrl,
       instagramUrl: command.instagramUrl,
       liveUrl: command.liveUrl,

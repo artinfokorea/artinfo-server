@@ -41,10 +41,6 @@ export class OnchurchChurch extends BaseEntity {
   @Column({ type: 'varchar', name: 'logo_url', nullable: true })
   logoUrl: string | null;
 
-  // 로고와 교회 이름이 한 장에 담긴 가로형 이미지. 있으면 공개 사이트 상단 메뉴에서 로고+이름 텍스트 대신 이 이미지만 보인다.
-  @Column({ type: 'varchar', name: 'brand_image_url', nullable: true })
-  brandImageUrl: string | null;
-
   @Column({ type: 'varchar', name: 'youtube_url', nullable: true })
   youtubeUrl: string | null;
 

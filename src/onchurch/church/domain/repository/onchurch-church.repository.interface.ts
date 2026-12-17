@@ -14,8 +14,6 @@ export interface OnchurchChurchUpsertParams {
   representative: string | null;
   businessNo: string | null;
   logoUrl: string | null;
-  // undefined 면 기존 값 유지
-  brandImageUrl?: string | null;
   youtubeUrl: string | null;
   instagramUrl: string | null;
   liveUrl: string | null;

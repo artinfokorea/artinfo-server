@@ -54,14 +54,6 @@ export class OnchurchUpsertMyChurchRequest {
   @ApiProperty({ type: String, required: false, description: '로고 이미지 URL', nullable: true })
   logoUrl: string | null;
 
-  @ApiProperty({
-    type: String,
-    required: false,
-    description: '로고+교회 이름이 한 장에 담긴 가로형 이미지 URL. 보내지 않으면 기존 값 유지, null 이면 제거',
-    nullable: true,
-  })
-  brandImageUrl?: string | null;
-
   @ApiProperty({ type: String, required: false, description: '유튜브 채널 URL', nullable: true })
   youtubeUrl: string | null;
 
@@ -124,7 +116,6 @@ export class OnchurchUpsertMyChurchRequest {
       representative: this.representative ?? null,
       businessNo: this.businessNo ?? null,
       logoUrl: this.logoUrl ?? null,
-      brandImageUrl: this.brandImageUrl === undefined ? undefined : this.brandImageUrl?.trim() || null,
       youtubeUrl: this.youtubeUrl ?? null,
       instagramUrl: this.instagramUrl ?? null,
       liveUrl: this.liveUrl ?? null,

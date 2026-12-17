@@ -103,7 +103,6 @@ export class OnchurchChurchRepository implements IOnchurchChurchRepository {
         representative: params.representative,
         businessNo: params.businessNo,
         logoUrl: params.logoUrl,
-        brandImageUrl: params.brandImageUrl === undefined ? existing.brandImageUrl : params.brandImageUrl,
         youtubeUrl: params.youtubeUrl,
         instagramUrl: params.instagramUrl,
         liveUrl: params.liveUrl,
@@ -121,7 +120,6 @@ export class OnchurchChurchRepository implements IOnchurchChurchRepository {
     const created = this.churchRepository.create({
       ownerId,
       ...params,
-      brandImageUrl: params.brandImageUrl ?? null,
       liveStartedAt: params.isLive ? new Date() : null,
     });
     return this.churchRepository.save(created);
