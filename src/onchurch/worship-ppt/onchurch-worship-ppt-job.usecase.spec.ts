@@ -129,3 +129,68 @@ describe('OnchurchWorshipPptJobUseCase 웹 저장', () => {
     expect(s3.uploadStream).not.toHaveBeenCalled();
   });
 });
+
+describe('OnchurchWorshipPptJobUseCase 마스터 보기', () => {
+  const done = {
+    ...job,
+    status: 'done',
+    bulletinKey: null,
+    files: [{ name: '예배.pptx', key: 'prod/onchurch/worship-ppt/3/7/1.pptx', slides: 5, deckKey: 'k.json', deckRev: 1, pptxRev: 1 }],
+  };
+  function setupMaster(role: string) {
+    const jobs = {
+      findById: jest.fn().mockResolvedValue(done),
+      listByChurchForMaster: jest.fn().mockResolvedValue([
+        { ...done, deletedAt: null },
+        { ...job, id: 8, status: 'failed', error: '실패', deletedAt: null },
+        { ...job, id: 9, deletedAt: new Date() },
+      ]),
+    };
+    const s3 = { presignGet: jest.fn().mockResolvedValue('https://signed') };
+    const useCase = new OnchurchWorshipPptJobUseCase(
+      {} as never,
+      { findOneOrThrowById: jest.fn().mockResolvedValue({ role }) } as never,
+      {} as never,
+      {} as never,
+      jobs as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      s3 as never,
+    );
+    return { useCase, jobs, s3 };
+  }
+
+  it('마스터가 아니면 볼 수 없다', async () => {
+    const { useCase } = setupMaster('user');
+    await expect(useCase.masterList(1, 3)).rejects.toThrow('마스터 권한이 필요합니다.');
+    await expect(useCase.masterDownloadUrl(1, 7, 0)).rejects.toThrow('마스터 권한이 필요합니다.');
+    await expect(useCase.masterBulletinUrl(1, 7)).rejects.toThrow('마스터 권한이 필요합니다.');
+  });
+
+  it('교회가 지운 작업까지 보여 주고, 주보 원본이 남은 것만 받을 수 있다고 알려 준다', async () => {
+    const { useCase, jobs } = setupMaster('master');
+    const items = await useCase.masterList(1, 3);
+    expect(jobs.listByChurchForMaster).toHaveBeenCalledWith(3, 100);
+    expect(items.map(i => [i.id, i.status, i.deleted, i.hasBulletin])).toEqual([
+      [7, 'done', false, false],
+      [8, 'failed', false, true],
+      [9, 'pending', true, false],
+    ]);
+    expect(items[0].files).toEqual([{ name: '예배.pptx', slides: 5, editable: true }]);
+  });
+
+  it('PPT 를 내려받는 주소를 준다', async () => {
+    const { useCase, s3 } = setupMaster('master');
+    await expect(useCase.masterDownloadUrl(1, 7, 0)).resolves.toEqual({ url: 'https://signed', name: '예배.pptx' });
+    expect(s3.presignGet).toHaveBeenCalledWith('prod/onchurch/worship-ppt/3/7/1.pptx', 300, '예배.pptx');
+  });
+
+  it('주보 원본이 없으면 찾을 수 없다고 한다', async () => {
+    const { useCase, jobs, s3 } = setupMaster('master');
+    await expect(useCase.masterBulletinUrl(1, 7)).rejects.toThrow('주보 파일을 찾을 수 없어요.');
+    jobs.findById.mockResolvedValue({ ...job, status: 'failed' });
+    await expect(useCase.masterBulletinUrl(1, 7)).resolves.toEqual({ url: 'https://signed', name: '주보.pdf' });
+    expect(s3.presignGet).toHaveBeenCalledWith('test/onchurch/worship-ppt/3/7/bulletin', 300, '주보.pdf');
+  });
+});

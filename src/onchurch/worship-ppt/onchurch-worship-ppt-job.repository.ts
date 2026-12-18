@@ -78,6 +78,8 @@ export type WorshipPptJobRow = {
   updatedAt: Date;
 };
 
+export type WorshipPptJobRowWithDeleted = WorshipPptJobRow & { deletedAt: Date | null };
+
 const COLUMNS = `id, church_id AS "churchId", user_id AS "userId", status, bulletin_name AS "bulletinName", bulletin_key AS "bulletinKey",
   template_id AS "templateId", colors, files, error, created_at AS "createdAt", updated_at AS "updatedAt"`;
 
@@ -138,6 +140,14 @@ export class OnchurchWorshipPptJobRepository implements OnModuleInit {
   async listByChurch(churchId: number, limit: number): Promise<WorshipPptJobRow[]> {
     return this.dataSource.query(
       `SELECT ${COLUMNS} FROM onchurch_worship_ppt_jobs WHERE church_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT $2`,
+      [churchId, limit],
+    );
+  }
+
+  /** 마스터: 교회가 지운 작업까지 포함한 목록 */
+  async listByChurchForMaster(churchId: number, limit: number): Promise<WorshipPptJobRowWithDeleted[]> {
+    return this.dataSource.query(
+      `SELECT ${COLUMNS}, deleted_at AS "deletedAt" FROM onchurch_worship_ppt_jobs WHERE church_id = $1 ORDER BY created_at DESC LIMIT $2`,
       [churchId, limit],
     );
   }

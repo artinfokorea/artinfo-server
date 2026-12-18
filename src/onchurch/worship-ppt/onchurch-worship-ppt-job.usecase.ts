@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { ObjectCannedACL } from '@aws-sdk/client-s3';
 import { Queue } from 'bullmq';
@@ -6,6 +6,7 @@ import * as sharp from 'sharp';
 import { AwsS3Service } from '@/aws/s3/aws-s3.service';
 import { UploadFile } from '@/common/type/type';
 import { OnchurchChurchManagerResolver } from '@/onchurch/church/application/service/onchurch-church-manager.resolver';
+import { ONCHURCH_USER_ROLE } from '@/onchurch/user/domain/entity/onchurch-user.entity';
 import { IOnchurchUserRepository, ONCHURCH_USER_REPOSITORY } from '@/onchurch/user/domain/repository/onchurch-user.repository.interface';
 import { BibleRangeResult, findVerses } from '@/onchurch/worship-ppt/bible-text';
 import { OnchurchAiUsageRepository } from '@/onchurch/worship-ppt/onchurch-ai-usage.repository';
@@ -31,6 +32,7 @@ export const ONCHURCH_WORSHIP_PPT_QUEUE = 'onchurch-worship-ppt';
 export type OnchurchWorshipPptQueueJob = { jobId: number };
 
 const LIST_LIMIT = 30;
+const MASTER_LIST_LIMIT = 100;
 // 서버가 다시 켜지는 등으로 끝나지 못한 작업은 이 시간이 지나면 실패로 보여 준다.
 const STALE_MS = 20 * 60 * 1000;
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -53,6 +55,8 @@ export type WorshipPptJobView = {
   error: string | null;
   createdAt: Date;
 };
+
+export type MasterWorshipPptJobView = WorshipPptJobView & { deleted: boolean; hasBulletin: boolean };
 
 /** 주보를 올리면 서버에서 예배 순서를 읽고 PPT 까지 만든다. 화면을 닫아도 작업은 계속된다. */
 @Injectable()
@@ -106,7 +110,41 @@ export class OnchurchWorshipPptJobUseCase {
   }
 
   async downloadUrl(userId: number, jobId: number, index: number): Promise<{ url: string; name: string }> {
-    const job = await this.findOwned(userId, jobId);
+    return this.fileUrl(await this.findOwned(userId, jobId), index);
+  }
+
+  /** 마스터: 한 교회가 만든 PPT 목록. 교회가 목록에서 지운 작업도 보여 준다(파일은 이미 지워져 받을 수 없다). */
+  async masterList(userId: number, churchId: number): Promise<MasterWorshipPptJobView[]> {
+    await this.assertMaster(userId);
+    return (await this.jobs.listByChurchForMaster(churchId, MASTER_LIST_LIMIT)).map(job => ({
+      ...this.view(job),
+      deleted: job.deletedAt !== null,
+      hasBulletin: job.deletedAt === null && Boolean(job.bulletinKey),
+    }));
+  }
+
+  /** 마스터: 교회가 만든 PPT 내려받기 주소 */
+  async masterDownloadUrl(userId: number, jobId: number, index: number): Promise<{ url: string; name: string }> {
+    await this.assertMaster(userId);
+    const job = await this.jobs.findById(jobId);
+    if (!job) throw new NotFoundException('PPT를 찾을 수 없어요.');
+    return this.fileUrl(job, index);
+  }
+
+  /** 마스터: 교회가 올린 주보 원본 내려받기 주소 */
+  async masterBulletinUrl(userId: number, jobId: number): Promise<{ url: string; name: string }> {
+    await this.assertMaster(userId);
+    const job = await this.jobs.findById(jobId);
+    if (!job?.bulletinKey) throw new NotFoundException('주보 파일을 찾을 수 없어요.');
+    return { url: await this.s3.presignGet(job.bulletinKey, 300, job.bulletinName), name: job.bulletinName };
+  }
+
+  private async assertMaster(userId: number): Promise<void> {
+    const user = await this.userRepository.findOneOrThrowById(userId);
+    if (user.role !== ONCHURCH_USER_ROLE.MASTER) throw new ForbiddenException('마스터 권한이 필요합니다.');
+  }
+
+  private async fileUrl(job: WorshipPptJobRow, index: number): Promise<{ url: string; name: string }> {
     const file = job.files[index];
     if (job.status !== 'done' || !file) throw new NotFoundException('PPT 파일을 찾을 수 없어요.');
     // 웹에서 고친 내용이 아직 .pptx 에 안 들어갔으면 지금 만든다.
