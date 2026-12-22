@@ -7,12 +7,23 @@ import { AdminUsersController } from '@/admin/admin-users.controller';
 import { AdminUsersService } from '@/admin/admin-users.service';
 import { AdminUsersRepository } from '@/admin/repository/admin-users.repository';
 import { AdminAppVersionController } from '@/admin/admin-app-version.controller';
+import { AdminInquiriesController } from '@/admin/admin-inquiries.controller';
+import { AdminInquiriesService } from '@/admin/admin-inquiries.service';
+import { AdminInquiriesRepository } from '@/admin/repository/admin-inquiries.repository';
 import { AppVersionModule } from '@/app-version/app-version.module';
 
-/** 아트인포 관리자 — 지표 대시보드(/admin/stats/*)·회원 관리(/admin/users/*)·앱 최소 버전(/admin/app-versions). ADMIN 만 접근 */
+/** 아트인포 관리자 — 지표 대시보드(/admin/stats/*)·회원 관리(/admin/users/*)·앱 최소 버전(/admin/app-versions)·문의(/admin/inquiries). ADMIN 만 접근 */
 @Module({
   imports: [AppVersionModule],
-  controllers: [AdminStatsController, AdminUsersController, AdminAppVersionController],
-  providers: [AdminStatsService, AdminStatsRepository, AdminUsersService, AdminUsersRepository, ArtinfoAdminGuard],
+  controllers: [AdminStatsController, AdminUsersController, AdminAppVersionController, AdminInquiriesController],
+  providers: [
+    AdminStatsService,
+    AdminStatsRepository,
+    AdminUsersService,
+    AdminUsersRepository,
+    AdminInquiriesService,
+    AdminInquiriesRepository,
+    ArtinfoAdminGuard,
+  ],
 })
 export class AdminModule {}

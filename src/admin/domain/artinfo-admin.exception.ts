@@ -29,3 +29,9 @@ export class AdminUserAlreadyWithdrawn extends HttpException {
     super({ code: 'ADMIN-005', message: '이미 탈퇴한 회원입니다.' }, HttpStatus.BAD_REQUEST);
   }
 }
+
+export class AdminInquiryNotFound extends HttpException {
+  constructor() {
+    super({ code: 'ADMIN-006', message: '문의를 찾을 수 없습니다.' }, HttpStatus.NOT_FOUND);
+  }
+}
