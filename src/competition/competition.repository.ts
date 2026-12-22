@@ -148,6 +148,18 @@ export class CompetitionRepository implements OnModuleInit {
     return { items: rows, totalCount: Number(rows[0]?.total_count ?? 0) };
   }
 
+  /** 승인을 기다리는 공고 — 최근 등록순. 접수가 끝난 공고도 관리자가 처리할 수 있게 포함한다 */
+  async findReviewPage(page: number, size: number): Promise<{ items: CompetitionRow[]; totalCount: number }> {
+    const rows: CompetitionRow[] = await this.dataSource.query(
+      `WITH ${TODAY_CTE} SELECT ${SELECT_ROW}, COUNT(*) OVER()::int AS total_count
+         FROM competitions c, d WHERE c.deleted_at IS NULL AND c.status = 'REVIEW'
+        ORDER BY c.created_at DESC, c.id DESC
+        LIMIT $1 OFFSET $2`,
+      [size, (page - 1) * size],
+    );
+    return { items: rows, totalCount: Number(rows[0]?.total_count ?? 0) };
+  }
+
   /** 삭제되지 않은 공고 하나 (REVIEW·HIDDEN 포함 — 노출 여부는 서비스가 판단) */
   async findById(id: number): Promise<CompetitionRow | null> {
     const rows: CompetitionRow[] = await this.dataSource.query(
