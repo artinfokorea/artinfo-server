@@ -41,7 +41,8 @@ export class OngiEventRepository implements IOngiEventRepository {
 
   /** UPDATE ... RETURNING 으로 원자적 점유 — 서버 2대가 같은 리마인드를 두 번 보내지 않게 */
   private async claim(atColumn: string, sentColumn: string, now: Date): Promise<OngiEvent[]> {
-    const rows: Record<string, unknown>[] = await this.eventRepository.query(
+    // TypeORM(postgres) 는 UPDATE ... RETURNING 결과를 [행들, 바뀐 수] 로 준다 — 행 목록으로 읽으면 받는 사람이 비어 아무에게도 안 간다
+    const [rows]: [Record<string, unknown>[], number] = await this.eventRepository.query(
       `UPDATE ongi_events SET ${sentColumn} = now()
         WHERE deleted_at IS NULL AND ${sentColumn} IS NULL AND ${atColumn} IS NOT NULL AND ${atColumn} <= $1
         RETURNING id, group_id, title, event_time, notify_user_ids, next_occurrence`,
