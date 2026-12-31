@@ -28,6 +28,8 @@ import {
   OnchurchDeleteMySaintTagUseCase,
   OnchurchSetMySaintTagsUseCase,
 } from '@/onchurch/saint/application/usecase/onchurch-saint-tag.usecase';
+import { OnchurchBulkCreateMySaintsUseCase } from '@/onchurch/saint/application/usecase/onchurch-saint-bulk.usecase';
+import { OnchurchSaintBulkCreateRequest } from '@/onchurch/saint/presentation/dto/request/onchurch-saint-bulk-create.request';
 import { OnchurchSaintWriteRequest } from '@/onchurch/saint/presentation/dto/request/onchurch-saint-write.request';
 import { OnchurchSaintRelationCreateRequest } from '@/onchurch/saint/presentation/dto/request/onchurch-saint-relation-create.request';
 import { OnchurchSaintPrayerCreateRequest } from '@/onchurch/saint/presentation/dto/request/onchurch-saint-prayer-create.request';
@@ -36,6 +38,7 @@ import { OnchurchSaintFavoriteUpdateRequest } from '@/onchurch/saint/presentatio
 import { OnchurchSaintTagCreateRequest } from '@/onchurch/saint/presentation/dto/request/onchurch-saint-tag-create.request';
 import { OnchurchSaintTagsSetRequest } from '@/onchurch/saint/presentation/dto/request/onchurch-saint-tags-set.request';
 import {
+  OnchurchSaintBulkCreateResponse,
   OnchurchSaintListResponse,
   OnchurchSaintRelationListResponse,
   OnchurchSaintResponse,
@@ -63,6 +66,7 @@ export class OnchurchSaintController {
     private readonly createTagUseCase: OnchurchCreateMySaintTagUseCase,
     private readonly deleteTagUseCase: OnchurchDeleteMySaintTagUseCase,
     private readonly setTagsUseCase: OnchurchSetMySaintTagsUseCase,
+    private readonly bulkCreateUseCase: OnchurchBulkCreateMySaintsUseCase,
   ) {}
 
   @RestApiGet(OnchurchSaintListResponse, { path: '/me', description: '내 교회 성도 목록', auth: [USER_TYPE.CLIENT] })
@@ -91,6 +95,15 @@ export class OnchurchSaintController {
     const created = await this.createUseCase.execute(s.id, req.toCommand());
     if (req.tagIds && req.tagIds.length) await this.setTagsUseCase.execute(s.id, created.id, req.tagIds);
     return new OnchurchSaintResponse(created);
+  }
+
+  @RestApiPost(OnchurchSaintBulkCreateResponse, { path: '/me/bulk', description: '성도 일괄 등록(엑셀 명부 올리기)', auth: [USER_TYPE.CLIENT] })
+  async bulkCreateMine(@AuthSignature() s: UserSignature, @Body() req: OnchurchSaintBulkCreateRequest) {
+    const count = await this.bulkCreateUseCase.execute(
+      s.id,
+      req.saints.map(r => ({ command: r.toCommand(), tagIds: r.tagIds ?? [] })),
+    );
+    return new OnchurchSaintBulkCreateResponse(count);
   }
 
   @RestApiPut(OnchurchSaintResponse, { path: '/me/:id', description: '성도 수정', auth: [USER_TYPE.CLIENT] })

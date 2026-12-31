@@ -33,6 +33,14 @@ export class OnchurchSaintTagLinkRepository implements IOnchurchSaintTagLinkRepo
     }
   }
 
+  async createMany(churchId: number, links: { saintId: number; tagId: number }[]): Promise<void> {
+    if (links.length === 0) return;
+    await this.repo.save(
+      links.map(l => this.repo.create({ churchId, saintId: l.saintId, tagId: l.tagId })),
+      { chunk: 500 },
+    );
+  }
+
   async removeBySaintId(churchId: number, saintId: number): Promise<void> {
     const rows = await this.repo.find({ where: { churchId, saintId } });
     if (rows.length) await this.repo.softRemove(rows);

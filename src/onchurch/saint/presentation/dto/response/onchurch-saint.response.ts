@@ -108,3 +108,11 @@ export class OnchurchSaintPrayerListResponse {
     this.prayers = items.map(p => new OnchurchSaintPrayerResponse(p));
   }
 }
+
+export class OnchurchSaintBulkCreateResponse {
+  @ApiProperty({ type: Number, description: '등록한 성도 수' })
+  createdCount: number;
+  constructor(createdCount: number) {
+    this.createdCount = createdCount;
+  }
+}

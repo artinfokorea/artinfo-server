@@ -40,6 +40,7 @@ import {
   OnchurchDeleteMySaintTagUseCase,
   OnchurchSetMySaintTagsUseCase,
 } from '@/onchurch/saint/application/usecase/onchurch-saint-tag.usecase';
+import { OnchurchBulkCreateMySaintsUseCase } from '@/onchurch/saint/application/usecase/onchurch-saint-bulk.usecase';
 import { OnchurchChurchModule } from '@/onchurch/church/onchurch-church.module';
 
 @Module({
@@ -70,6 +71,7 @@ import { OnchurchChurchModule } from '@/onchurch/church/onchurch-church.module';
     OnchurchCreateMySaintTagUseCase,
     OnchurchDeleteMySaintTagUseCase,
     OnchurchSetMySaintTagsUseCase,
+    OnchurchBulkCreateMySaintsUseCase,
   ],
 })
 export class OnchurchSaintModule {}

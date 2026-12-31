@@ -20,6 +20,8 @@ export interface IOnchurchSaintRepository {
   findOwnedById(churchId: number, id: number): Promise<OnchurchSaint | null>;
   findByIds(churchId: number, ids: number[]): Promise<OnchurchSaint[]>;
   create(churchId: number, params: OnchurchSaintWriteParams): Promise<OnchurchSaint>;
+  // 여러 명을 한 번에 등록한다. 돌려주는 순서는 넘긴 순서와 같다.
+  createMany(churchId: number, items: OnchurchSaintWriteParams[]): Promise<OnchurchSaint[]>;
   update(churchId: number, id: number, params: OnchurchSaintWriteParams): Promise<OnchurchSaint>;
   updateMemo(churchId: number, id: number, memo: string | null): Promise<OnchurchSaint>;
   updateFavorite(churchId: number, id: number, isFavorite: boolean): Promise<OnchurchSaint>;

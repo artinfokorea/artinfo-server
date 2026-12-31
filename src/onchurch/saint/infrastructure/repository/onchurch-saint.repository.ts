@@ -32,6 +32,14 @@ export class OnchurchSaintRepository implements IOnchurchSaintRepository {
     return this.repo.save({ churchId, ...params });
   }
 
+  async createMany(churchId: number, items: OnchurchSaintWriteParams[]): Promise<OnchurchSaint[]> {
+    // 배열 저장은 한 트랜잭션으로 묶여, 중간에 실패하면 한 명도 등록되지 않는다.
+    return this.repo.save(
+      items.map(params => this.repo.create({ churchId, ...params })),
+      { chunk: 200 },
+    );
+  }
+
   async update(churchId: number, id: number, params: OnchurchSaintWriteParams): Promise<OnchurchSaint> {
     const v = await this.repo.findOneBy({ id, churchId });
     if (!v) throw new OnchurchSaintNotFound();

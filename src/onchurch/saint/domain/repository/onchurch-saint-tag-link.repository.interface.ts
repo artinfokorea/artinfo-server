@@ -7,6 +7,7 @@ export interface IOnchurchSaintTagLinkRepository {
   findBySaintId(churchId: number, saintId: number): Promise<OnchurchSaintTagLink[]>;
   // 한 성도의 태그 집합을 tagIds 로 교체한다.
   replaceForSaint(churchId: number, saintId: number, tagIds: number[]): Promise<void>;
+  createMany(churchId: number, links: { saintId: number; tagId: number }[]): Promise<void>;
   removeBySaintId(churchId: number, saintId: number): Promise<void>;
   removeByTagId(churchId: number, tagId: number): Promise<void>;
 }
